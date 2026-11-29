@@ -28,23 +28,28 @@ const COLOR_MODES = {
   dark: { icon: '☾', label: 'Tema: escuro' },
 };
 
+const MODE_NAMES = { auto: 'Auto', light: 'Claro', dark: 'Escuro' };
+
+// Os três modos são botões de escolha no menu Quiz Creator.
+// Os botões são criados uma vez; depois só muda o estado (assim o clique não fecha o menu).
 function applyColorMode(mode) {
   if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode;
   else delete document.documentElement.dataset.theme;
-  const btn = $('#btn-theme');
-  btn.textContent = COLOR_MODES[mode].icon;
-  btn.title = COLOR_MODES[mode].label + ' — clica para mudar';
-  btn.setAttribute('aria-label', COLOR_MODES[mode].label);
+  const box = $('#mode-toggle');
+  if (!box.children.length) {
+    box.append(...Object.entries(COLOR_MODES).map(([id, m]) => el('button', {
+      type: 'button', title: m.label, 'data-mode': id,
+      onclick: () => { colorMode = id; savePref('color', id); applyColorMode(id); },
+    }, el('span', { 'aria-hidden': 'true' }, m.icon), MODE_NAMES[id])));
+  }
+  box.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mode);
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  });
 }
 
 let colorMode = COLOR_MODES[loadPrefs().color] ? loadPrefs().color : 'auto';
 applyColorMode(colorMode);
-$('#btn-theme').onclick = () => {
-  const modes = Object.keys(COLOR_MODES);
-  colorMode = modes[(modes.indexOf(colorMode) + 1) % modes.length];
-  savePref('color', colorMode);
-  applyColorMode(colorMode);
-};
 
 // ---------------------------------------------------------------------------
 // Paleta da interface (as 14 predefinições do BoldKit; as cores estão no CSS)
@@ -67,19 +72,34 @@ const PALETTES = [
   { id: 'cherry', name: 'Cherry', swatch: ['#c33528', '#23503a', '#f29b13'] },
 ];
 
+// Seletor horizontal: ◀ [cores] Nome ▶. Os botões são criados uma vez (o clique não fecha o menu).
 function applyPalette(id) {
-  const palette = PALETTES.find(p => p.id === id) || PALETTES[0];
+  const index = Math.max(0, PALETTES.findIndex(p => p.id === id));
+  const palette = PALETTES[index];
   document.documentElement.dataset.palette = palette.id;
-  $('#palette-list').replaceChildren(...PALETTES.map(p => el('button', {
-    type: 'button', class: p.id === palette.id ? 'current' : '', 'aria-pressed': String(p.id === palette.id),
-    onclick: () => { savePref('palette', p.id); applyPalette(p.id); $('#palette-menu').open = false; },
-  }, el('span', { class: 'swatches', 'aria-hidden': 'true' }, ...p.swatch.map(c => el('i', { style: `background:${c}` }))), p.name)));
+  const box = $('#palette-list');
+  const step = delta => {
+    const cur = PALETTES.findIndex(p => p.id === document.documentElement.dataset.palette);
+    const next = PALETTES[(cur + delta + PALETTES.length) % PALETTES.length];
+    savePref('palette', next.id);
+    applyPalette(next.id);
+  };
+  if (!box.children.length) {
+    box.append(
+      el('button', { type: 'button', class: 'pal-step', title: 'Paleta anterior', 'aria-label': 'Paleta anterior', onclick: () => step(-1) }, '◀'),
+      el('span', { class: 'pal-current', 'aria-live': 'polite' }, el('span', { class: 'swatches', 'aria-hidden': 'true' }), el('span', { class: 'pal-name' })),
+      el('button', { type: 'button', class: 'pal-step', title: 'Paleta seguinte', 'aria-label': 'Paleta seguinte', onclick: () => step(1) }, '▶'),
+    );
+  }
+  box.querySelector('.swatches').replaceChildren(...palette.swatch.map(c => el('i', { style: `background:${c}` })));
+  box.querySelector('.pal-name').textContent = palette.name;
+  box.querySelector('.pal-current').title = `Paleta ${index + 1} de ${PALETTES.length}`;
 }
 
 applyPalette(loadPrefs().palette);
 
 // ---------------------------------------------------------------------------
-// Apresentação: na primeira vez que se abre a aplicação, e em Ficheiro › Sobre e dados
+// Apresentação: na primeira vez que se abre a aplicação, e em Quiz Creator › Sobre
 // ---------------------------------------------------------------------------
 
 $('#welcome').addEventListener('close', () => savePref('welcomed', true));
@@ -436,11 +456,11 @@ function updateFillSummary() {
     .filter(id => !bank.some(e => e.theme === id && !e.uses.length))
     .map(id => themeInfo(id).name);
   const possible = targets.filter(r => !empty.includes(themeInfo(themeIdOfRef(r)).name)).length;
-  const note = empty.length ? ` Sem perguntas no banco: ${empty.join(', ')}.` : '';
+  const note = empty.length ? ` Sem perguntas na base de dados: ${empty.join(', ')}.` : '';
   $('#fill-summary').textContent = !targets.length
     ? 'Não há células vazias. Escolhe “Substituir todas” para sortear um quiz novo.'
     : possible
-      ? `Vão ser escolhidas ${possible} perguntas do banco.${note}`
+      ? `Vão ser escolhidas ${possible} perguntas da base de dados.${note}`
       : `Nada a preencher.${note}`;
   $('#fill-go').disabled = possible === 0;
 }
@@ -468,15 +488,16 @@ fillDialog.addEventListener('close', () => {
   save();
   render();
   const extra = missing.length ? ` Faltaram perguntas por usar em: ${missing.join(', ')}.` : '';
-  toast(`${filled} perguntas preenchidas a partir do banco.${extra}`, { label: 'Desfazer', run: popQuizUndo });
+  toast(`${filled} perguntas preenchidas a partir da base de dados.${extra}`, { label: 'Desfazer', run: popQuizUndo });
 });
 
 // ---------------------------------------------------------------------------
-// Menu "Ficheiro"
+// Menus (Quiz Creator e paletas)
 // ---------------------------------------------------------------------------
 
 document.querySelectorAll('details.menu').forEach(menu => {
-  menu.addEventListener('click', e => { if (e.target.closest('.menu-pop button')) menu.open = false; });
+  // As escolhas de aparência (.menu-keep) deixam o menu aberto, para se ver o efeito.
+  menu.addEventListener('click', e => { if (e.target.closest('.menu-pop button') && !e.target.closest('.menu-keep')) menu.open = false; });
 });
 document.addEventListener('click', e => {
   document.querySelectorAll('details.menu[open]').forEach(menu => { if (!menu.contains(e.target)) menu.open = false; });

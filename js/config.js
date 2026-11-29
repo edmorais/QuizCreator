@@ -81,7 +81,7 @@ function themesTable() {
       value: theme.name, class: 'grow', 'aria-label': 'Nome do tema',
       onchange: e => { const v = e.target.value.trim(); if (v) applyChange('mudar o nome do tema', () => { theme.name = v; }); else e.target.value = theme.name; },
     }),
-    el('span', { class: 'muted cfg-meta' }, theme.custom ? 'personalizado' : `${bankCount(theme.id)} no banco`),
+    el('span', { class: 'muted cfg-meta' }, theme.custom ? 'personalizado' : `${bankCount(theme.id)} na base de dados`),
     iconButton('↑', 'Subir', () => applyChange('mudar a ordem dos temas', () => moveItem(quiz.themes, i, -1)), i === 0),
     iconButton('↓', 'Descer', () => applyChange('mudar a ordem dos temas', () => moveItem(quiz.themes, i, 1)), i === quiz.themes.length - 1),
     el('button', {
@@ -153,10 +153,10 @@ function specialsTable() {
         ? el('span', { class: 'grow cfg-name' }, sp.name)
         : el('input', {
           value: sp.name, class: 'grow', 'aria-label': 'Nome da pergunta',
-          title: sp.id === 'local' ? 'Nome do local (muda a categoria do banco)' : 'Nome da pergunta',
+          title: sp.id === 'local' ? 'Nome do local (muda a categoria da base de dados)' : 'Nome da pergunta',
           onchange: e => { const v = e.target.value.trim(); if (v) applyChange('mudar o nome', () => { sp.name = v; }); else e.target.value = sp.name; },
         }),
-      el('span', { class: 'muted cfg-meta' }, count ? `${count} no banco` : 'banco vazio'),
+      el('span', { class: 'muted cfg-meta' }, count ? `${count} na base de dados` : 'nenhuma na base de dados'),
       el('select', {
         'aria-label': 'Posição', onchange: e => applyChange('mudar a posição', () => { sp.position = e.target.value; }),
       }, el('option', { value: 'start', ...(sp.position === 'start' ? { selected: '' } : {}) }, 'No início'), el('option', { value: 'end', ...(sp.position === 'end' ? { selected: '' } : {}) }, 'No fim')),
@@ -187,7 +187,7 @@ function addExtraButton() {
   return el('div', { class: 'cfg-row add' }, el('button', {
     type: 'button', ...(full ? { disabled: '' } : {}), title: full ? `No máximo ${MAX_EXTRAS}` : '',
     onclick: () => applyChange('acrescentar pergunta extra', () => { quiz.specials.push(newExtra(quiz)); }),
-  }, '+ Pergunta extra'), el('span', { class: 'muted' }, 'Por exemplo, uma pergunta bónus. Cada nome é uma categoria do banco.'));
+  }, '+ Pergunta extra'), el('span', { class: 'muted' }, 'Por exemplo, uma pergunta bónus. Cada nome é uma categoria da base de dados.'));
 }
 
 // --- Tamanho e rondas --------------------------------------------------------------

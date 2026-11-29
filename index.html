@@ -2,7 +2,8 @@
 <html lang="pt-PT">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Prepara quizzes de bar: escreve ou sorteia as perguntas, organiza-as por tema e exporta a apresentação em PowerPoint.">
   <title>Quiz Creator</title>
   <script>
     // Aplicar o tema e a paleta antes de desenhar a página (evita o "flash").
@@ -16,35 +17,43 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f37373">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand" aria-label="Quiz Creator">
-      <span class="logo" aria-hidden="true">Q</span>
-      <span class="brand-name">Quiz Creator</span>
-    </div>
+    <!-- O título abre o menu da aplicação (quiz novo, importar, exportar, sobre) -->
+    <details class="menu brand-menu">
+      <summary class="brand" title="Menu: quiz novo, importar, exportar e sobre">
+        <span class="logo" aria-hidden="true">Q</span>
+        <span class="brand-name">Quiz Creator</span>
+        <span class="brand-caret" aria-hidden="true">▾</span>
+      </summary>
+      <div class="menu-pop">
+        <button id="btn-new">Novo quiz</button>
+        <button id="btn-import">Importar JSON…</button>
+        <button id="btn-export-json">Exportar JSON</button>
+        <button id="btn-about">Sobre…</button>
+        <!-- Aparência: escolhas que não fecham o menu -->
+        <div class="menu-section menu-keep">
+          <span class="menu-label" id="mode-label">Modo</span>
+          <div class="mode-toggle" id="mode-toggle" role="group" aria-labelledby="mode-label"></div>
+          <span class="menu-label" id="palette-label">Paleta</span>
+          <div class="palette-stepper" id="palette-list" role="group" aria-labelledby="palette-label"></div>
+        </div>
+      </div>
+    </details>
     <div class="meta">
       <input id="meta-title" placeholder="Título do quiz" aria-label="Título do quiz">
       <input id="meta-date" type="date" aria-label="Data">
       <input id="meta-venue" placeholder="Local" aria-label="Local">
     </div>
     <div class="actions">
-      <details class="menu">
-        <summary class="btn">Ficheiro ▾</summary>
-        <div class="menu-pop">
-          <button id="btn-new">Novo quiz</button>
-          <button id="btn-import">Importar JSON…</button>
-          <button id="btn-export-json">Exportar JSON</button>
-          <button id="btn-about">Sobre e dados…</button>
-        </div>
-      </details>
-      <button id="btn-bank" title="Banco de perguntas">Banco</button>
-      <details class="menu" id="palette-menu">
-        <summary class="btn icon" title="Paleta de cores da interface" aria-label="Paleta de cores da interface">🎨</summary>
-        <div class="menu-pop palette-pop" id="palette-list"></div>
-      </details>
-      <button id="btn-theme" class="icon" type="button"></button>
+      <button id="btn-bank" title="Base de dados de perguntas">Base de Dados</button>
+      <a id="link-preview" class="btn icon" href="preview.html" title="Pré-visualizar: ver o quiz pergunta a pergunta, como na apresentação" aria-label="Pré-visualizar">▶</a>
       <button id="btn-export" class="primary" title="PowerPoint, guião e Markdown">Exportar apresentação</button>
       <input id="file-input" type="file" accept=".json,application/json" hidden>
     </div>
@@ -73,7 +82,7 @@
       </div>
       <span id="view-hint" class="hint"></span>
       <div class="toolbar-actions">
-        <button id="btn-fill" type="button" title="Preencher com perguntas aleatórias do banco">🎲 Preencher</button>
+        <button id="btn-fill" type="button" title="Preencher com perguntas aleatórias da base de dados">🎲 Preencher</button>
         <button id="btn-shuffle" type="button" title="Ordem aleatória, segundo a regra de repetição de temas">🔀 Baralhar ordem</button>
         <button id="btn-undo" type="button" class="icon" disabled>↶</button>
       </div>
@@ -122,7 +131,7 @@
 
       <div class="ed-body">
         <div class="ed-tools">
-          <button type="button" id="ed-random" title="Mostrar uma pergunta por usar do banco deste tema">🎲 Pergunta aleatória</button>
+          <button type="button" id="ed-random" title="Mostrar uma pergunta por usar da base de dados deste tema">🎲 Pergunta aleatória</button>
           <select id="ed-random-diff" aria-label="Dificuldade da pergunta aleatória">
             <option value="">qualquer dificuldade</option>
             <option value="1">fácil</option>
@@ -255,35 +264,36 @@
           <button type="button" id="ed-down" class="icon" title="Mover para baixo no tema">↓</button>
         </div>
         <div class="ed-foot-right">
-          <button type="button" id="ed-bank-search">Procurar no banco</button>
-          <button type="button" id="ed-bank-save" title="Guardar como pergunta de reserva">Guardar no banco</button>
+          <button type="button" id="ed-bank-search">Procurar na base de dados</button>
+          <button type="button" id="ed-bank-save" title="Guardar como pergunta de reserva">Guardar na base de dados</button>
           <button type="button" id="ed-clear" class="danger">Limpar</button>
         </div>
       </footer>
     </form>
   </dialog>
 
-  <!-- Apresentação (aparece na primeira vez; volta a abrir em Ficheiro › Sobre e dados) -->
+  <!-- Apresentação (aparece na primeira vez; volta a abrir em Quiz Creator › Sobre) -->
   <dialog id="welcome" class="small welcome" aria-labelledby="welcome-title">
     <form method="dialog">
       <h3 id="welcome-title">Boas-vindas ao Quiz Creator</h3>
+      <p class="welcome-credit">Por Eduardo Morais &amp; Claude Opus</p>
       <p class="welcome-lead">Prepara o quiz da próxima noite: escreve ou sorteia as perguntas, organiza-as por tema e exporta a apresentação em PowerPoint.</p>
       <ol class="welcome-steps">
-        <li><strong>Escrever:</strong> clica numa célula da grelha, ou usa <b>🎲 Preencher</b> para sortear perguntas do banco.</li>
+        <li><strong>Escrever:</strong> clica numa célula da grelha, ou usa <b>🎲 Preencher</b> para sortear perguntas da base de dados.</li>
         <li><strong>Ajustar:</strong> em <b>⚙ Configurar</b> escolhes os temas, as perguntas especiais e o tamanho do quiz.</li>
-        <li><strong>Apresentar:</strong> <b>Exportar apresentação</b> cria o PowerPoint, com 11 templates à escolha.</li>
+        <li><strong>Apresentar:</strong> <b>Exportar apresentação</b> cria o PowerPoint, com 12 templates à escolha.</li>
       </ol>
       <section class="welcome-data">
         <h4>🔒 Os teus dados ficam só neste browser</h4>
-        <p>Os quizzes e o banco de perguntas ficam gravados <strong>apenas no browser deste dispositivo</strong>. Nada do que escreves é enviado para um servidor. Por isso, não aparecem noutro computador nem noutro browser, e perdem-se se limpares os dados de navegação.</p>
+        <p>Os quizzes e a base de dados de perguntas ficam gravados <strong>apenas no browser deste dispositivo</strong>. Nada do que escreves é enviado para um servidor. Por isso, não aparecem noutro computador nem noutro browser, e perdem-se se limpares os dados de navegação.</p>
         <p>Para continuar noutro dispositivo, ou para ter uma cópia de segurança, exporta os ficheiros e importa-os do outro lado:</p>
         <ul>
-          <li><strong>Quiz:</strong> <b>Ficheiro › Exportar JSON</b>, e depois <b>Ficheiro › Importar JSON</b>.</li>
-          <li><strong>Banco de perguntas</strong> (com o registo das perguntas já usadas): <b>Banco › Exportar banco</b>, e depois <b>Banco › Importar banco</b>.</li>
+          <li><strong>Quiz:</strong> no menu <b>Quiz Creator</b> (o título, no canto), <b>Exportar JSON</b>, e depois <b>Importar JSON</b>.</li>
+          <li><strong>Base de dados</strong> (com o registo das perguntas já usadas): <b>Base de Dados › Exportar base de dados</b>, e depois <b>Base de Dados › Importar base de dados</b>.</li>
         </ul>
       </section>
       <footer class="ed-foot">
-        <span class="muted">Podes voltar a ver isto em Ficheiro › Sobre e dados.</span>
+        <span class="muted">Podes voltar a ver isto em Quiz Creator › Sobre.</span>
         <button value="ok" class="primary" autofocus>Começar</button>
       </footer>
     </form>
@@ -315,11 +325,11 @@
     </form>
   </dialog>
 
-  <!-- Banco de perguntas -->
+  <!-- Base de dados de perguntas -->
   <dialog id="bank" class="drawer">
     <div class="drawer-inner">
       <header class="ed-head">
-        <span class="ed-label">Banco de perguntas <small id="bank-count"></small></span>
+        <span class="ed-label">Base de dados de perguntas <small id="bank-count"></small></span>
         <button type="button" id="bank-close" class="icon" title="Fechar (Esc)">✕</button>
       </header>
       <div id="bank-target" class="bank-target" hidden></div>
@@ -333,10 +343,11 @@
         </select>
       </div>
       <div class="bank-actions">
+        <a id="link-random" class="btn" href="random.html" title="Jogar um quiz com perguntas sorteadas desta base de dados">🎯 Jogar quiz aleatório</a>
         <button type="button" id="bank-archive" class="primary" title="Depois da quiz night: marca as perguntas como usadas">Arquivar quiz atual</button>
         <button type="button" id="bank-import-quizzes" title="Regista quizzes antigos (.json) como já usados">Importar quizzes antigos</button>
-        <button type="button" id="bank-export">Exportar banco</button>
-        <button type="button" id="bank-import">Importar banco</button>
+        <button type="button" id="bank-export">Exportar base de dados</button>
+        <button type="button" id="bank-import">Importar base de dados</button>
         <input id="bank-quiz-files" type="file" accept=".json,application/json" multiple hidden>
         <input id="bank-file" type="file" accept=".json,application/json" hidden>
       </div>
@@ -397,5 +408,6 @@
   <script src="js/arrange.js"></script>
   <script src="js/config.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

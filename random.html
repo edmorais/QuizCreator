@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quiz aleatório · Quiz Creator</title>
+  <meta name="description" content="Um quiz com perguntas sorteadas da base de dados.">
+  <script>
+    try {
+      const prefs = JSON.parse(localStorage.getItem('quizcreator.prefs')) || {};
+      if (prefs.color === 'light' || prefs.color === 'dark') document.documentElement.dataset.theme = prefs.color;
+      if (/^[a-z]+$/.test(prefs.palette || '')) document.documentElement.dataset.palette = prefs.palette;
+    } catch (e) {}
+  </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f37373">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="play.css">
+</head>
+<body class="play">
+  <header class="play-top">
+    <a class="btn icon" href="index.html" title="Voltar ao Quiz Creator" aria-label="Voltar ao Quiz Creator">←</a>
+    <div class="play-title">
+      <span class="logo" aria-hidden="true">Q</span>
+      <span>Quiz aleatório</span>
+    </div>
+    <div class="play-actions">
+      <span id="rq-score" class="rq-score" hidden></span>
+      <button type="button" id="rq-quit" class="icon" title="Desistir e mudar a configuração" aria-label="Mudar a configuração" hidden>⚙</button>
+    </div>
+  </header>
+
+  <!-- Configuração -->
+  <main id="rq-setup" class="play-setup">
+    <section class="setup-card">
+      <p class="setup-kick">Perguntas sorteadas da base de dados</p>
+      <h1 class="setup-title">Configura o teu quiz</h1>
+
+      <fieldset class="setup-group">
+        <legend>Temas</legend>
+        <div id="rq-themes" class="theme-picks"></div>
+        <div class="setup-inline">
+          <button type="button" id="rq-all">Todos</button>
+          <button type="button" id="rq-none">Nenhum</button>
+        </div>
+      </fieldset>
+
+      <div class="setup-row">
+        <label>Perguntas
+          <select id="rq-count">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="15">15</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+        <label>Dificuldade
+          <select id="rq-difficulty">
+            <option value="">Qualquer</option>
+            <option value="mix">Mistura equilibrada</option>
+            <option value="1">Fácil</option>
+            <option value="2">Média</option>
+            <option value="3">Difícil</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="setup-group">
+        <legend>Respostas certas</legend>
+        <div class="radio-cards">
+          <label class="radio-card"><input type="radio" name="rq-answers" value="each" checked>
+            <span><strong>Depois de cada pergunta</strong><small>Sabes logo se acertaste.</small></span>
+          </label>
+          <label class="radio-card"><input type="radio" name="rq-answers" value="end">
+            <span><strong>Só no fim</strong><small>Respondes a tudo e vês a correção no fim.</small></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <label class="check"><input type="checkbox" id="rq-unused"> Só perguntas ainda não usadas em quizzes</label>
+
+      <p id="rq-available" class="hint"></p>
+      <div class="setup-go">
+        <button type="button" id="rq-start" class="primary big">▶ Começar</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Jogo -->
+  <main id="rq-stage" class="play-stage" hidden>
+    <article id="rq-card" class="slide slide-question" aria-live="polite"></article>
+  </main>
+
+  <!-- Resultado -->
+  <main id="rq-result" class="play-setup" hidden></main>
+
+  <nav id="rq-nav" class="play-nav" hidden>
+    <div class="play-progress">
+      <span id="rq-count-label">0 / 0</span>
+      <div class="progress"><div id="rq-bar"></div></div>
+    </div>
+  </nav>
+
+  <script src="banco/base.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/play.js"></script>
+  <script src="js/random.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

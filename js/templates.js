@@ -183,21 +183,6 @@ function vinylRings(ctx, cx, cy, base, step) {
   circle(ctx, cx, cy, (base - 4 * step) / 2, { fill: '#1d1410' });
 }
 
-const METRO_LINES = ['#b5562b', '#4a8fdc', '#34a56a', '#a55ac8', '#e0a410', '#a9743c', '#e0483a', '#22a3ad'];
-function metroMap(ctx) {
-  ctx.lineWidth = 11;
-  ctx.lineJoin = 'round';
-  METRO_LINES.forEach((c, i) => {
-    ctx.strokeStyle = c;
-    ctx.beginPath();
-    ctx.moveTo(660 + i * 34, 760);
-    ctx.lineTo(660 + i * 34, 560 - i * 16);
-    ctx.lineTo(880 + i * 34, 340 - i * 16);
-    ctx.lineTo(880 + i * 34, -40);
-    ctx.stroke();
-  });
-}
-
 function stainedGlass(ctx, x0, w, seed) {
   const COLORS = ['#b3202f', '#1f4fa8', '#d9921a', '#1c7a55', '#5b2c8a'];
   const r = seeded(seed);
@@ -361,10 +346,156 @@ const BASE = {
 };
 
 // ---------------------------------------------------------------------------
+// BoldKit (claro e escuro): o estilo da pré-visualização. Cartão com contorno
+// grosso e sombra dura, faixa na cor do tema, etiqueta do tema, número numa
+// caixa amarela e resposta numa caixa verde.
+// ---------------------------------------------------------------------------
+
+const BK_DARK_TEXT = '#1f1919';
+const BK_CARD = { x: 40, y: 30, w: 1188, h: 636 };
+const BK_SHADOW = 12;
+
+function mixColor(a, b, t) {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((pa >> s) & 255) * t + ((pb >> s) & 255) * (1 - t)).toString(16).padStart(2, '0');
+  return `#${ch(16)}${ch(8)}${ch(0)}`;
+}
+const onColor = color => (luminance(color) > 0.3 ? BK_DARK_TEXT : '#ffffff');
+
+function bkCardArt(c, fill) {
+  return ctx => {
+    const { x, y, w, h } = BK_CARD;
+    ctx.fillStyle = c.shadow;
+    ctx.fillRect(x + BK_SHADOW, y + BK_SHADOW, w, h);
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = c.line;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+  };
+}
+
+function boldkitTemplate(dark) {
+  const c = dark
+    ? { bg: '#1d1616', panel: '#202027', ink: '#f8f6f6', muted: '#b3a9a9', accent: '#f37373', line: '#f8f6f6', shadow: '#000000' }
+    : { bg: '#f8f6f6', panel: '#ffffff', ink: BK_DARK_TEXT, muted: '#685a5a', accent: '#c93a3a', line: BK_DARK_TEXT, shadow: BK_DARK_TEXT };
+  Object.assign(c, { primary: '#f37373', pop: '#ffe46b', success: '#7ae6b4' });
+  const box = (p, b, fill, lineW = 3, shadow = 6) => {
+    if (shadow) p.rect([b.x + shadow, b.y + shadow, b.w, b.h], { fill: c.shadow });
+    p.rect([b.x, b.y, b.w, b.h], { fill, line: c.line, lineW });
+  };
+  return {
+    id: dark ? 'boldkit-escuro' : 'boldkit-claro',
+    name: dark ? 'BoldKit escuro' : 'BoldKit claro',
+    blurb: dark ? 'Como a pré-visualização, em modo escuro: cartões, contornos e sombras duras'
+      : 'Como a pré-visualização: cartões brancos, contornos grossos e sombras duras',
+    fonts: { title: 'Segoe UI', text: 'Segoe UI', label: 'Segoe UI' },
+    c,
+    area: { x: 96, y: 156, w: 1088, h: 484 },
+    prompt: { bold: true }, promptMax: 56, optSize: 42, optIndent: 92, optH: 92, optGap: 16,
+    wordSize: 56, wordH: 140, guilPrompt: 42, answerSize: 38,
+    wordStyle() { return { font: this.fonts.title, bold: true }; },
+    letter: { bold: true },
+    thumb: { x: 110, y: 420, size: 116, align: 'left', bold: true, color: BK_DARK_TEXT },
+    art: {
+      cover: bkCardArt(c, c.primary),
+      question: bkCardArt(c, c.panel),
+    },
+    cur: c.primary, // cor do tema da pergunta atual (o cabeçalho guarda-a para as opções e as palavras)
+
+    cover(p, { title, sub }) {
+      const style = { font: this.fonts.title, bold: true };
+      if (sub) p.text(sub, [100, 150, 1060, 40], { size: 26, bold: true, upper: true, spacing: 3, color: BK_DARK_TEXT });
+      p.text(title, [94, 200, 1080, 400], { ...style, size: fitSize(title, style, 1080, 400, 150, 56), color: BK_DARK_TEXT, valign: 'middle' });
+    },
+    section(p, { kicker, title, extra, color }) {
+      const col = color || c.primary;
+      const { x, y, w, h } = BK_CARD;
+      box(p, { x, y, w, h }, mixColor(col, c.panel, 0.26), 4, BK_SHADOW);
+      p.rect([x + 2, y + 2, w - 4, 14], { fill: col });
+      const style = { font: this.fonts.title, bold: true };
+      p.text(kicker, [96, 220, 1088, 44], { size: 28, bold: true, upper: true, spacing: 4, color: c.muted });
+      p.text(title, [92, 268, 1092, 190], { ...style, size: fitSize(title, style, 1092, 190, 116, 44), valign: 'middle' });
+      if (extra) p.text(extra, [96, 470, 1088, 50], { size: 30, color: c.muted });
+    },
+    header(p, i) {
+      const col = i.color || c.primary;
+      this.cur = col;
+      p.rect([BK_CARD.x + 2, BK_CARD.y + 2, BK_CARD.w - 4, 14], { fill: col });
+      const label = String(i.kick || '');
+      const chip = { font: this.fonts.label, bold: true, upper: true, spacing: 1.5 };
+      const cw = Math.min(860, textWidth(label, chip, 26) + 44);
+      box(p, { x: 96, y: 66, w: cw, h: 54 }, col, 3, 0);
+      p.text(label, [96, 66, cw, 54], { ...chip, size: 26, color: onColor(col), align: 'center', valign: 'middle' });
+      if (i.n) {
+        const n = String(i.n);
+        const nw = Math.max(92, textWidth(n, { font: this.fonts.title, bold: true }, 46) + 44);
+        box(p, { x: 1184 - nw, y: 60, w: nw, h: 68 }, c.pop, 4, 6);
+        p.text(n, [1184 - nw, 60, nw, 68], { font: this.fonts.title, size: 46, bold: true, color: BK_DARK_TEXT, align: 'center', valign: 'middle' });
+      }
+    },
+    option(p, b, i, txt, size) {
+      box(p, b, c.panel, 3, 6);
+      const d = Math.min(56, b.h - 24);
+      const ly = b.y + (b.h - d) / 2;
+      box(p, { x: b.x + 18, y: ly, w: d, h: d }, this.cur, 2, 0);
+      p.text(LETTERS[i], [b.x + 18, ly, d, d], { font: this.fonts.title, size: d * 0.52, bold: true, color: onColor(this.cur), align: 'center', valign: 'middle' });
+      p.text(txt, [b.x + this.optIndent, b.y, b.w - this.optIndent - 16, b.h], { size, valign: 'middle' });
+    },
+    word(p, b, w, size) {
+      box(p, b, mixColor(this.cur, c.panel, 0.3), 4, 8);
+      p.text(w, [b.x, b.y, b.w, b.h], { font: this.fonts.title, size, bold: true, align: 'center', valign: 'middle' });
+    },
+    answerBlock(p, q) {
+      const A = this.area;
+      if (q.type === 'match' && q.pairs.length) {
+        const n = q.pairs.length;
+        const h = Math.min(84, (A.h - 12 * (n - 1)) / n);
+        const leftW = A.w * 0.52;
+        const rightW = A.w - leftW - 30;
+        const size = Math.min(...q.pairs.flatMap(pair => [
+          fitSize(pair.left, { font: this.fonts.text }, leftW - 76, h, 44, 20),
+          fitSize(pair.right, { font: this.fonts.text, bold: true }, rightW - 76, h, 44, 20),
+        ]));
+        const top = A.y + breathing(A.h, n * h + (n - 1) * 12);
+        q.pairs.forEach((pair, i) => {
+          const y = top + i * (h + 12);
+          const d = Math.min(56, h - 8);
+          const right = A.x + leftW + 30;
+          p.text(LETTERS[i], [A.x, y, 56, h], { size, font: this.fonts.title, bold: true, color: c.accent, valign: 'middle' });
+          p.text(pair.left, [A.x + 64, y, leftW - 64, h], { size, valign: 'middle' });
+          box(p, { x: right, y: y + (h - d) / 2, w: d, h: d }, c.success, 2, 0);
+          p.text(String(matchNumber(q, i)), [right, y + (h - d) / 2, d, d], { size: d * 0.5, bold: true, color: BK_DARK_TEXT, align: 'center', valign: 'middle' });
+          p.text(pair.right, [right + d + 16, y, rightW - d - 16, h], { size, bold: true, valign: 'middle' });
+        });
+        return;
+      }
+      this.greenBox(p, answerOf(q) || '?', { x: A.x, y: A.y + 40, w: A.w, h: A.h - 90 });
+    },
+    greenBox(p, answer, b) {
+      box(p, b, c.success, 4, 10);
+      p.text('RESPOSTA', [b.x + 34, b.y + 22, b.w - 68, 34], { size: 22, bold: true, spacing: 4, color: BK_DARK_TEXT });
+      const style = { font: this.fonts.title, bold: true };
+      const size = fitSize(answer, style, b.w - 68, b.h - 90, 120, 30);
+      p.text(answer, [b.x + 34, b.y + 62, b.w - 68, b.h - 84], { ...style, size, color: BK_DARK_TEXT, valign: 'middle' });
+    },
+    reveal(p, q) {
+      const A = this.area;
+      p.text(q.question, [A.x, A.y, A.w, 110], { size: 30, bold: true, color: c.muted, valign: 'middle' });
+      this.greenBox(p, answerOf(q) || '?', { x: A.x, y: A.y + 140, w: A.w, h: 300 });
+    },
+  };
+}
+
+const BK_TEMPLATES = [boldkitTemplate(false), boldkitTemplate(true)];
+
+// ---------------------------------------------------------------------------
 // Os templates
 // ---------------------------------------------------------------------------
 
 const TEMPLATE_LIST = [
+  ...BK_TEMPLATES,
   {
     id: 'atlantico', name: 'Atlântico', blurb: 'Azul-noite e areia, sóbrio e editorial',
     fonts: { title: 'Palatino Linotype', text: 'Palatino Linotype', label: 'Segoe UI Semibold' },
@@ -675,64 +806,6 @@ const TEMPLATE_LIST = [
     word(p, b, w, size) {
       p.round([b.x, b.y, b.w, b.h], { fill: '#ffffff', alpha: 0.08, line: '#7d6a8a', radius: b.h / 2 });
       p.text(w, [b.x, b.y, b.w, b.h], { size, italic: true, align: 'center', valign: 'middle' });
-    },
-  },
-
-  {
-    id: 'metro', name: 'Metro', blurb: 'Cada tema é uma linha, cada pergunta uma estação',
-    fonts: { title: 'Bahnschrift SemiBold', text: 'Bahnschrift SemiBold', label: 'Bahnschrift' },
-    c: { bg: '#121417', ink: '#f4f5f6', muted: '#9aa3ad', accent: '#4a8fdc' },
-    area: { x: 90, y: 165, w: 1100, h: 515 },
-    promptMax: 64, optSize: 54, optIndent: 104,
-    thumb: { x: 86, y: 400, size: 116, align: 'left' },
-    art: { cover: metroMap },
-    stops(p, color, total, cur, y) {
-      p.rect([90, y - 6, 1100, 12], { fill: color });
-      if (total < 2) return;
-      const x = i => 90 + i * (1100 / (total - 1));
-      const dot = (i, on) => {
-        const r = on ? 20 : 12;
-        p.oval([x(i) - r, y - r, r * 2, r * 2], { fill: on ? '#ffffff' : this.c.bg, line: on ? color : '#ffffff', lineW: 4 });
-      };
-      // Rondas muito longas: só a estação atual, senão os pontos colam-se.
-      if (total <= 24) for (let i = 0; i < total; i++) { if (i !== cur) dot(i, false); }
-      dot(cur, true);
-    },
-    cover(p, { title, sub }) {
-      if (sub) p.text(sub, [90, 226, 560, 40], { font: this.fonts.label, size: 30, color: this.c.muted });
-      p.text(title, [86, 270, 560, 290], { size: fitSize(title, { font: this.fonts.title }, 560, 290, 128, 50) });
-    },
-    section(p, { kicker, title, extra, color, stops }) {
-      p.text(kicker, [90, 214, 1100, 44], { font: this.fonts.label, size: 30, color: this.c.muted });
-      p.text(title, [86, 262, 1100, 130], { size: fitSize(title, { font: this.fonts.title }, 1100, 130, 108, 44) });
-      this.stops(p, color || this.c.accent, stops || 2, 0, 470);
-      if (extra) p.text(extra, [90, 520, 1100, 50], { font: this.fonts.label, size: 28, color: this.c.muted });
-    },
-    header(p, i) {
-      p.text(i.kick, [90, 30, 800, 44], { font: this.fonts.label, size: 30, color: this.c.muted });
-      if (i.n) p.text(`Estação ${i.n}`, [900, 30, 290, 44], { size: 30, align: 'right' });
-      this.stops(p, i.color || this.c.accent, i.stop ? i.stop.total : 1, i.stop ? i.stop.i : 0, 112);
-    },
-    option(p, b, i, txt, size) {
-      const d = Math.min(80, b.h - 6);
-      const y = b.y + (b.h - d) / 2;
-      p.oval([b.x, y, d, d], { fill: [METRO_LINES[1], METRO_LINES[2], METRO_LINES[6], METRO_LINES[4]][i % 4] });
-      p.text(LETTERS[i], [b.x, y, d, d], { size: d * 0.52, color: '#ffffff', align: 'center', valign: 'middle' });
-      p.text(txt, [b.x + this.optIndent, b.y, b.w - this.optIndent, b.h], { size, valign: 'middle' });
-    },
-    guilhotina(p, q, info) {
-      const color = info.color || this.c.accent;
-      p.text(promptOf(q), [90, 160, 1100, 80], { size: 56 });
-      p.rect([130, 454, 1020, 12], { fill: color });
-      const size = Math.min(...q.words.map(w => fitSize(w || '?', { font: this.fonts.title }, 270, 80, 72, 28)));
-      q.words.forEach((w, i) => {
-        const x = 160 + i * 280;
-        p.oval([x - 17, 443, 34, 34], { fill: this.c.bg, line: '#ffffff', lineW: 4 });
-        p.text(w.trim() || '?', [x - 135, i % 2 ? 490 : 350, 270, 90], { size, align: 'center', valign: 'middle' });
-      });
-      p.oval([1074, 414, 92, 92], { fill: '#ffffff', line: color, lineW: 7 });
-      // Sobre o círculo branco, uma cor clara não se lê: usa-se o fundo escuro.
-      p.text('?', [1074, 414, 92, 92], { size: 60, color: luminance(color) > 0.35 ? this.c.bg : color, align: 'center', valign: 'middle' });
     },
   },
 

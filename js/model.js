@@ -139,7 +139,7 @@ function defaultConfig(themes) {
 }
 
 function defaultPresentation() {
-  return { mode: 'themes', rounds: 4, answers: 'round', notes: true, order: [], template: DEFAULT_TEMPLATE };
+  return { mode: 'themes', rounds: 4, answers: 'round', notes: true, order: [], template: typeof DEFAULT_TEMPLATE === 'undefined' ? 'atlantico' : DEFAULT_TEMPLATE };
 }
 
 function newQuiz(perTheme = DEFAULT_PER_THEME) {
@@ -296,7 +296,8 @@ function normalizePresentation(p, qz) {
   else if (Number.isInteger(p.roundSize) && p.roundSize >= 1) out.rounds = Math.ceil(themedTotal(qz) / p.roundSize); // v2
   if (['round', 'end', 'none'].includes(p.answers)) out.answers = p.answers;
   if (typeof p.notes === 'boolean') out.notes = p.notes;
-  if (TEMPLATE_IDS.includes(p.template)) out.template = p.template;
+  // templates.js só existe no editor; nas outras páginas o template fica como está.
+  if (typeof TEMPLATE_IDS === 'undefined' ? typeof p.template === 'string' && p.template : TEMPLATE_IDS.includes(p.template)) out.template = p.template;
   // v2 guardava a ordem por índice do tema ("3:2"); a v3 por id ("musica:2").
   const V2_ORDER = ['historia', 'ciencias', 'desporto', 'musica', 'arte', 'literatura', 'atualidade', 'geografia'];
   const order = Array.isArray(p.order) ? p.order.map(k => {
@@ -310,7 +311,7 @@ function normalizePresentation(p, qz) {
 // Converte qualquer JSON razoável num quiz válido (campos em falta ficam vazios).
 function normalizeQuiz(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('O ficheiro não contém um objeto JSON.');
-  if (raw.format === 'quiznight-bank') throw new Error('Este ficheiro é um banco de perguntas — importa-o no Banco.');
+  if (raw.format === 'quiznight-bank') throw new Error('Este ficheiro é uma base de dados de perguntas: importa-o em Base de Dados.');
   const notes = [];
   const v3 = Number(raw.version) >= 3;
   const quiz = newQuiz();
@@ -516,6 +517,71 @@ function rounds(quiz) {
     out.push({ title: `Ronda ${r + 1}`, subtitle: `Perguntas ${slice[0].n}–${slice[slice.length - 1].n}`, color: MADEIRA.color, items: slice });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Leitura do quiz: sequência da noite, enunciados e respostas
+// (usado pela exportação, pela pré-visualização e pelo quiz aleatório)
+// ---------------------------------------------------------------------------
+
+function noteLines(q) {
+  const lines = [`Resposta: ${answerOf(q) || '?'}`];
+  if (q.notes.trim()) lines.push(q.notes.trim());
+  if (q.source.trim()) lines.push(`Fonte: ${q.source.trim()}`);
+  if (q.media) lines.push(mediaLabel(q.media));
+  return lines;
+}
+
+function headerSubtitle(qz) { return [formatDate(qz.meta.date), qz.meta.venue].filter(Boolean).join(' · '); }
+
+// Enunciado a mostrar (na guilhotina é opcional e tem um texto por omissão).
+function promptOf(q) {
+  if (q.type === 'guilhotina') return q.question.trim() || GUILHOTINA_PROMPT;
+  return q.question.trim();
+}
+
+// Uma pergunta especial pronta a apresentar: número (se for numerada) e se é a de desempate.
+function specialItem(qz, sp) {
+  const n = specialNumber(qz, sp);
+  return { sp, q: sp.q, n, color: sp.color, tiebreak: sp.kind === 'approx' && sp.reveal };
+}
+
+// Abertura de cada pergunta especial.
+function specialSection(it) {
+  const { sp, n } = it;
+  const extra = it.tiebreak ? 'A resposta é um número e serve para desempatar no fim'
+    : sp.kind === 'guilhotina' ? 'Que palavra liga as quatro?' : '';
+  if (n) return { kicker: `Pergunta ${n}`, title: sp.name, extra };
+  if (it.tiebreak) return { kicker: sp.position === 'start' ? 'Para começar' : 'Para acabar', title: sp.name, extra };
+  return { kicker: 'Pergunta especial', title: sp.name, extra };
+}
+
+// Sequência da noite: especiais do início, rondas, especiais do fim.
+function readingPlan(qz) {
+  return {
+    start: specialsAt(qz, 'start').map(sp => specialItem(qz, sp)),
+    rounds: rounds(qz),
+    end: specialsAt(qz, 'end').map(sp => specialItem(qz, sp)),
+  };
+}
+
+const answerItem = it => ({ n: it.n || '★', q: it.q, color: it.color });
+
+// Entrada do banco de perguntas: {id, theme, themeName, themeColor, q, origin, createdAt, updatedAt, uses}
+function normalizeEntry(e) {
+  if (!e || typeof e !== 'object' || !e.q) return null;
+  const theme = str(e.theme) || CATALOG[0].id;
+  const q = normalizeQuestion(e.q, kindOfTheme(theme));
+  const id = str(e.id) || q.id;
+  q.id = id;
+  const uses = Array.isArray(e.uses)
+    ? e.uses.filter(u => u && typeof u === 'object').map(u => ({ title: str(u.title), date: str(u.date) }))
+    : [];
+  const now = new Date().toISOString();
+  return {
+    id, theme, themeName: str(e.themeName), themeColor: str(e.themeColor), q, origin: str(e.origin),
+    createdAt: str(e.createdAt) || now, updatedAt: str(e.updatedAt) || now, uses,
+  };
 }
 
 // ---------------------------------------------------------------------------

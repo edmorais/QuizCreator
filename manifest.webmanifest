@@ -1,0 +1,25 @@
+{
+  "name": "Quiz Creator",
+  "short_name": "Quiz Creator",
+  "description": "Prepara quizzes de bar, pré-visualiza-os e joga quizzes aleatórios com a tua base de dados de perguntas.",
+  "lang": "pt-PT",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f7f6",
+  "theme_color": "#f37373",
+  "categories": ["entertainment", "productivity"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Pré-visualizar o quiz", "short_name": "Pré-visualizar", "url": "./preview.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Quiz aleatório", "short_name": "Aleatório", "url": "./random.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pré-visualizar · Quiz Creator</title>
+  <meta name="description" content="Pré-visualização do quiz, pergunta a pergunta.">
+  <script>
+    try {
+      const prefs = JSON.parse(localStorage.getItem('quizcreator.prefs')) || {};
+      if (prefs.color === 'light' || prefs.color === 'dark') document.documentElement.dataset.theme = prefs.color;
+      if (/^[a-z]+$/.test(prefs.palette || '')) document.documentElement.dataset.palette = prefs.palette;
+    } catch (e) {}
+  </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f37373">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="play.css">
+</head>
+<body class="play">
+  <header class="play-top">
+    <a class="btn icon" href="index.html" title="Voltar ao Quiz Creator" aria-label="Voltar ao Quiz Creator">←</a>
+    <div class="play-title">
+      <span class="logo" aria-hidden="true">Q</span>
+      <span>Pré-visualizar</span>
+    </div>
+    <div class="play-actions">
+      <label id="pv-jump-wrap" class="pv-jump" hidden>
+        <span class="sr-only">Ir para</span>
+        <select id="pv-jump" aria-label="Ir para"></select>
+      </label>
+      <button type="button" id="pv-restart" class="icon" title="Mudar opções (Esc)" aria-label="Mudar opções" hidden>⚙</button>
+      <button type="button" id="pv-full" class="icon" title="Ecrã inteiro (F)" aria-label="Ecrã inteiro">⛶</button>
+    </div>
+  </header>
+
+  <!-- Opções antes de começar -->
+  <main id="pv-setup" class="play-setup">
+    <section class="setup-card">
+      <p class="setup-kick">Quiz atual</p>
+      <h1 id="pv-quiz-title" class="setup-title">…</h1>
+      <p id="pv-quiz-meta" class="setup-meta"></p>
+      <ul id="pv-quiz-facts" class="setup-facts"></ul>
+
+      <fieldset class="setup-group">
+        <legend>Respostas certas</legend>
+        <div class="radio-cards">
+          <label class="radio-card"><input type="radio" name="pv-answers" value="each" checked>
+            <span><strong>Depois de cada pergunta</strong><small>A pergunta e, a seguir, a resposta.</small></span>
+          </label>
+          <label class="radio-card"><input type="radio" name="pv-answers" value="end">
+            <span><strong>Só no fim</strong><small>Todas as perguntas e depois as respostas, ronda a ronda.</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <p class="hint">A aproximação de desempate só é revelada no fim, como na apresentação.</p>
+      <div class="setup-go">
+        <button type="button" id="pv-start" class="primary big">▶ Começar</button>
+      </div>
+    </section>
+    <section id="pv-empty" class="setup-card" hidden>
+      <h1 class="setup-title">Ainda não há quiz</h1>
+      <p>Não encontrei nenhum quiz guardado neste browser. Cria um no Quiz Creator e volta aqui.</p>
+      <div class="setup-go"><a class="btn primary big" href="index.html">Abrir o Quiz Creator</a></div>
+    </section>
+  </main>
+
+  <!-- Slides -->
+  <main id="pv-stage" class="play-stage" hidden>
+    <article id="pv-slide" class="slide" aria-live="polite"></article>
+  </main>
+
+  <nav id="pv-nav" class="play-nav" hidden>
+    <button type="button" id="pv-prev" title="Anterior (←)" aria-label="Anterior">◀</button>
+    <div class="play-progress">
+      <span id="pv-count">0 / 0</span>
+      <div class="progress"><div id="pv-bar"></div></div>
+    </div>
+    <button type="button" id="pv-next" class="primary" title="Seguinte (→ ou espaço)" aria-label="Seguinte">▶</button>
+  </nav>
+
+  <script src="banco/base.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/play.js"></script>
+  <script src="js/preview.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

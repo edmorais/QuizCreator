@@ -95,48 +95,8 @@ exportDialog.addEventListener('close', async () => {
 // Partes comuns
 // ---------------------------------------------------------------------------
 
-function noteLines(q) {
-  const lines = [`Resposta: ${answerOf(q) || '?'}`];
-  if (q.notes.trim()) lines.push(q.notes.trim());
-  if (q.source.trim()) lines.push(`Fonte: ${q.source.trim()}`);
-  if (q.media) lines.push(mediaLabel(q.media));
-  return lines;
-}
+// noteLines, promptOf, readingPlan e afins estão em model.js (partilhados com as outras páginas).
 
-function headerSubtitle(qz) { return [formatDate(qz.meta.date), qz.meta.venue].filter(Boolean).join(' · '); }
-
-// Enunciado a mostrar (na guilhotina é opcional e tem um texto por omissão).
-function promptOf(q) {
-  if (q.type === 'guilhotina') return q.question.trim() || GUILHOTINA_PROMPT;
-  return q.question.trim();
-}
-
-// Uma pergunta especial pronta a apresentar: número (se for numerada) e se é a de desempate.
-function specialItem(qz, sp) {
-  const n = specialNumber(qz, sp);
-  return { sp, q: sp.q, n, color: sp.color, tiebreak: sp.kind === 'approx' && sp.reveal };
-}
-
-// Abertura de cada pergunta especial.
-function specialSection(it) {
-  const { sp, n } = it;
-  const extra = it.tiebreak ? 'A resposta é um número e serve para desempatar no fim'
-    : sp.kind === 'guilhotina' ? 'Que palavra liga as quatro?' : '';
-  if (n) return { kicker: `Pergunta ${n}`, title: sp.name, extra };
-  if (it.tiebreak) return { kicker: sp.position === 'start' ? 'Para começar' : 'Para acabar', title: sp.name, extra };
-  return { kicker: 'Pergunta especial', title: sp.name, extra };
-}
-
-// Sequência da noite: especiais do início, rondas, especiais do fim.
-function readingPlan(qz) {
-  return {
-    start: specialsAt(qz, 'start').map(sp => specialItem(qz, sp)),
-    rounds: rounds(qz),
-    end: specialsAt(qz, 'end').map(sp => specialItem(qz, sp)),
-  };
-}
-
-const answerItem = it => ({ n: it.n || '★', q: it.q, color: it.color });
 
 // ---------------------------------------------------------------------------
 // Markdown: guião do apresentador

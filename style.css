@@ -211,7 +211,7 @@ textarea { resize: vertical; }
 .meta #meta-title { flex: 2; font-weight: 600; }
 .meta #meta-date { flex: 0 0 150px; }
 .meta #meta-venue { flex: 1; }
-.actions { display: flex; gap: 6px; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; align-items: center; }
 
 /* Menu suspenso */
 details.menu { position: relative; }
@@ -813,6 +813,20 @@ button:active:not(:disabled), .btn:active, details.menu[open] > summary.btn {
 }
 button:disabled { opacity: .45; box-shadow: none; transform: none; }
 button.icon, .btn.icon { padding: 4px 8px; min-width: 38px; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; color: var(--ink); }
+a.btn.primary { color: var(--on-primary); }
+/* Título com o menu da aplicação: abre para a direita, a partir do canto */
+.brand-menu > summary.brand { cursor: pointer; padding: 4px 8px 4px 4px; margin: -4px 0 -4px -4px; border: var(--bw-sm) solid transparent; }
+.brand-menu > summary.brand:hover, .brand-menu[open] > summary.brand { border-color: var(--line); background: var(--panel-2); }
+.brand-menu > summary.brand:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.brand-caret { font-size: 12px; transition: transform .12s; }
+.brand-menu[open] .brand-caret { transform: rotate(180deg); }
+.brand-menu .menu-pop { left: 0; right: auto; }
+.welcome-credit { margin: -8px 0 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+/* Pré-visualizar: só o ícone, em amarelo (o mesmo em todas as paletas) */
+#link-preview, #link-preview:hover { background: var(--warning-c); color: var(--on-pop); font-size: 15px; }
+/* Quiz aleatório, dentro do banco */
+#link-random, #link-random:hover { background: var(--secondary); color: var(--on-secondary); }
 button.primary, button.primary:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); border-color: var(--line); }
 #btn-fill, #btn-fill:hover:not(:disabled) { background: var(--secondary); color: var(--on-secondary); }
 #btn-shuffle, #btn-shuffle:hover:not(:disabled) { background: var(--pop); color: var(--on-pop); }
@@ -919,9 +933,20 @@ input[type="color"].swatch, input.swatch { border: var(--bw-sm) solid var(--line
 .menu-pop button { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 600; padding: 8px 12px; }
 .menu-pop button + button { border-top: var(--bw-sm) solid var(--line); }
 .menu-pop button:hover:not(:disabled) { background: var(--pop); color: var(--on-pop); }
-.palette-pop { min-width: 210px; max-height: min(560px, 75vh); overflow-y: auto; }
-.palette-pop button { display: flex; align-items: center; gap: 10px; }
-.palette-pop button.current { background: var(--accent-soft); font-weight: 800; }
+/* Aparência, dentro do menu Quiz Creator: modo e paleta */
+.brand-menu .menu-pop { min-width: 300px; max-height: calc(100vh - 80px); overflow-y: auto; }
+.menu-section { border-top: var(--bw) solid var(--line); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--panel-2); }
+.menu-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.mode-toggle { display: grid; grid-template-columns: repeat(3, 1fr); border: var(--bw-sm) solid var(--line); background: var(--panel); margin-bottom: 4px; }
+.menu-pop .mode-toggle button { justify-content: center; display: flex; gap: 5px; padding: 6px 4px; font-size: 12px; border: none; }
+.menu-pop .mode-toggle button + button { border-top: none; border-left: var(--bw-sm) solid var(--line); }
+.menu-pop .mode-toggle button.on, .menu-pop .mode-toggle button.on:hover { background: var(--primary); color: var(--on-primary); }
+.palette-stepper { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; border: var(--bw-sm) solid var(--line); background: var(--panel); }
+.menu-pop .palette-stepper .pal-step { padding: 6px 0; text-align: center; font-size: 13px; border: none; }
+.menu-pop .palette-stepper .pal-step:last-child { border-left: var(--bw-sm) solid var(--line); }
+.menu-pop .palette-stepper .pal-step:first-child { border-right: var(--bw-sm) solid var(--line); }
+.pal-current { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 13px; min-width: 0; }
+.pal-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .swatches { display: inline-flex; }
 .swatches i { width: 14px; height: 14px; border: var(--bw-sm) solid var(--line); }
 .swatches i + i { margin-left: -2px; }
@@ -1138,19 +1163,123 @@ dialog.editor .ed-foot, dialog.wide .ed-foot { border-top: var(--bw) solid var(-
 /* ------------------------------------------------------------------------
    Ecrãs estreitos
    ------------------------------------------------------------------------ */
+/* Topo em duas linhas: os botões ficam por baixo dos campos do quiz, com a mesma largura */
+@media (max-width: 1100px) {
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px; row-gap: 10px; }
+  .topbar > .brand-menu { grid-column: 1; grid-row: 1; }
+  .topbar > .meta { grid-column: 2; grid-row: 1; min-width: 0; }
+  .topbar > .actions { grid-column: 2; grid-row: 2; display: flex; flex-wrap: nowrap; justify-content: stretch; }
+  .topbar > .actions > #btn-bank, .topbar > .actions > #btn-export { flex: 1 1 0; min-width: 0; }
+}
 @media (max-width: 900px) {
   .ed-cols { grid-template-columns: 1fr; }
   .words-grid { grid-template-columns: 1fr 1fr; }
-  .meta { order: 3; flex-basis: 100%; }
+  .meta { flex-basis: 100%; }
 }
 @media (max-width: 700px) {
-  .topbar { padding: 10px 16px; }
-  main { padding: 14px 16px 32px; }
-  .meta { flex-direction: column; min-width: 0; }
-  .meta #meta-date { flex: auto; }
+  /* Topo: deixa de ficar fixo (ocupava meio ecrã) e os botões arrumam-se numa grelha */
+  .topbar {
+    position: static;
+    padding: 12px max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left));
+    gap: 10px;
+  }
+  .topbar { grid-template-columns: minmax(0, 1fr); }
+  .topbar > .brand-menu, .topbar > .meta, .topbar > .actions { grid-column: 1; grid-row: auto; }
+  main { padding: 14px 12px 32px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; gap: 8px; }
+  .meta #meta-title { grid-column: 1 / -1; }
+  .topbar > .actions { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .actions > * { grid-column: span 3; min-width: 0; }
+  /* Base de dados numa linha; ▶ e Exportar juntos na seguinte */
+  #btn-bank { order: 2; grid-column: 1 / -1; }
+  #link-preview { order: 6; grid-column: span 1; }
+  #btn-export { order: 7; grid-column: span 5; }
+  .actions button, .actions summary.btn, .actions a.btn { width: 100%; padding-left: 6px; padding-right: 6px; overflow: hidden; text-overflow: ellipsis; }
+  .brand-menu .menu-pop { max-width: calc(100vw - 24px); min-width: min(300px, calc(100vw - 24px)); }
+
+  .status-card { padding: 12px; }
+  .progress { width: 160px; }
+  #warnings li { font-size: 11.5px; }
+
+  /* Barra de vistas: separadores a toda a largura */
+  .toolbar { gap: 10px; }
+  .segmented { width: 100%; }
+  .segmented button { flex: 1; padding: 8px 4px; font-size: 11.5px; letter-spacing: .02em; }
+  .toolbar .hint { display: none; }
+  .toolbar-actions { width: 100%; }
+  .toolbar-actions button:not(.icon) { flex: 1; }
+
+  /* Grelha: um tema de cada vez, com as perguntas em duas colunas */
+  .grid-wrap, .specials-wrap { overflow-x: visible; }
+  .grid, .specials { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; min-width: 0 !important; }
+  .grid > * { order: var(--o); }
+  .grid .theme-head { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .grid .theme-head:first-child { margin-top: 0; }
+  .cell { min-height: 100px; }
+  .cell .q { font-size: 13.5px; }
+
+  /* Ordem do quiz e configuração */
+  .ov-bar { flex-direction: column; align-items: stretch; }
+  .ov-status { margin-left: 0; }
+  .ov-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inline-label { flex-wrap: wrap; min-width: 0; gap: 4px; }
+  .inline-label select { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .cfg-section { padding: 12px; }
+  .cfg-row > input:not([type]), .cfg-row > input[type="number"] { min-width: 0; }
+  /* Temas: cor, nome e setas numa linha; contagem e «Desligar» na seguinte */
+  .cfg-list > .cfg-row:not(.special):not(.rule) {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 30px 30px;
+    gap: 6px 8px;
+    padding-bottom: 8px;
+    border-bottom: var(--bw-xs) dashed var(--line-soft);
+  }
+  .cfg-list > .cfg-row:not(.special):not(.rule) > :nth-child(3) { grid-row: 2; grid-column: 1 / -1; justify-self: start; align-self: center; }
+  .cfg-list > .cfg-row:not(.special):not(.rule) > :nth-child(6) { grid-row: 2; grid-column: 1 / -1; justify-self: end; }
+  .cfg-row .grow { min-width: 0; }
+  /* Especiais: incluir, cor, nome e setas; posição e «Apagar»; numerada, desempate e contagem */
+  .cfg-row.special {
+    display: grid;
+    grid-template-columns: 22px 34px minmax(0, 1fr) 30px 30px;
+    gap: 6px 8px;
+    padding: 4px 0 8px 8px;
+  }
+  .cfg-row.special > :nth-child(3) { grid-column: 3; }
+  .cfg-row.special > :nth-child(4) { grid-row: 3; grid-column: 1 / -1; justify-self: end; align-self: center; }
+  .cfg-row.special > :nth-child(5) { grid-row: 2; grid-column: 1 / 4; width: 100%; }
+  .cfg-row.special > :nth-child(6) { grid-row: 3; grid-column: 1 / -1; justify-self: start; }
+  .cfg-row.special > :nth-child(7) { grid-row: 3; grid-column: 1 / -1; justify-self: center; }
+  .cfg-row.special > :nth-child(8) { grid-row: 1; grid-column: 4; }
+  .cfg-row.special > :nth-child(9) { grid-row: 1; grid-column: 5; }
+  .cfg-row.special > :nth-child(10) { grid-row: 2; grid-column: 4 / 6; }
+  input, select, textarea { font-size: 16px; } /* abaixo de 16 px, o iPhone faz zoom ao escrever */
+
+  /* Diálogos: ocupam o ecrã todo */
+  dialog, dialog.small, dialog.wide, dialog.editor, dialog.welcome {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-width: 0;
+    box-shadow: none;
+  }
+  dialog form { min-height: 100%; padding: 16px 14px max(16px, env(safe-area-inset-bottom)); }
+  dialog.editor form { max-height: 100dvh; height: 100dvh; }
+  dialog.editor .ed-head, dialog.editor .ed-body, dialog.editor .ed-foot { padding-left: 14px; padding-right: 14px; }
+  dialog.wide .ed-foot { position: static; margin: 0; padding: 12px 0 0; background: transparent; }
+  .ed-foot { flex-wrap: wrap; }
+  .ed-foot-right { width: 100%; }
+  .ed-foot-right button { flex: 1 1 auto; }
+  .ed-head .ed-label { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ed-side { padding: 10px; }
+  .words-grid { grid-template-columns: 1fr 1fr; }
   .row { flex-direction: column; }
   .row .unit { flex: auto; }
-  .progress { width: 180px; }
   .radio-cards { grid-template-columns: 1fr; }
-  .actions { flex-wrap: wrap; }
+  .tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog.drawer { width: 100vw; border-width: 0; }
+  .drawer-inner { padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
+  .bank-actions button { flex: 1 1 auto; }
+  .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
 }

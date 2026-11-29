@@ -33,22 +33,6 @@ function themeIdOfRef(ref) {
   return quiz.themes[ref.t].id;
 }
 
-function normalizeEntry(e) {
-  if (!e || typeof e !== 'object' || !e.q) return null;
-  const theme = str(e.theme) || CATALOG[0].id;
-  const q = normalizeQuestion(e.q, kindOfTheme(theme));
-  const id = str(e.id) || q.id;
-  q.id = id;
-  const uses = Array.isArray(e.uses)
-    ? e.uses.filter(u => u && typeof u === 'object').map(u => ({ title: str(u.title), date: str(u.date) }))
-    : [];
-  const now = new Date().toISOString();
-  return {
-    id, theme, themeName: str(e.themeName), themeColor: str(e.themeColor), q, origin: str(e.origin),
-    createdAt: str(e.createdAt) || now, updatedAt: str(e.updatedAt) || now, uses,
-  };
-}
-
 // Junta ao banco as perguntas da base incluída (banco/base.js) que ainda lá não estão.
 // Perguntas já existentes (talvez editadas ou usadas) nunca são substituídas.
 async function mergeBase() {
@@ -148,7 +132,7 @@ async function persistBank(entries) {
     await bankPutMany(entries);
   } catch (e) {
     console.error(e);
-    alert('Não foi possível gravar o banco no browser. Exporta-o para não perderes dados.');
+    alert('Não foi possível gravar a base de dados no browser. Exporta-a para não perderes dados.');
   }
   reindexBank();
   render();
@@ -166,9 +150,9 @@ async function archiveQuiz(qz) {
 
 async function saveToBank(ref) {
   const q = getSlot(ref);
-  if (!questionText(q).trim()) { alert('Escreve a pergunta antes de a guardar no banco.'); return; }
+  if (!questionText(q).trim()) { alert('Escreve a pergunta antes de a guardar na base de dados.'); return; }
   await persistBank([upsertEntry(themeIdOfRef(ref), q, null, new Date().toISOString())]);
-  setSaveState('Pergunta guardada no banco');
+  setSaveState('Pergunta guardada na base de dados');
 }
 
 function useEntry(entry) {
@@ -179,10 +163,10 @@ function useEntry(entry) {
     if (sp) ref = { kind: 'special', id: sp.id };
     else if (t >= 0) {
       const q = quiz.themes[t].questions.findIndex(x => !isStarted(x));
-      if (q < 0) { alert(`Não há células vazias em “${quiz.themes[t].name}”. Abre uma pergunta e usa “Procurar no banco” para a substituir.`); return; }
+      if (q < 0) { alert(`Não há células vazias em “${quiz.themes[t].name}”. Abre uma pergunta e usa “Procurar na base de dados” para a substituir.`); return; }
       ref = { kind: 'theme', t, q };
     } else {
-      alert(`“${themeInfo(entry.theme, entry).name}” não faz parte deste quiz. Abre uma pergunta e usa “Procurar no banco” para a pôr noutro lugar.`);
+      alert(`“${themeInfo(entry.theme, entry).name}” não faz parte deste quiz. Abre uma pergunta e usa “Procurar na base de dados” para a pôr noutro lugar.`);
       return;
     }
   }
@@ -267,7 +251,7 @@ function onEditorOpened(ref) {
 function updateRandomCount() {
   if (!current) return;
   const n = randomCandidates(current).length;
-  $('#ed-random-count').textContent = `${n} por usar no banco`;
+  $('#ed-random-count').textContent = `${n} por usar na base de dados`;
   $('#ed-random').disabled = n === 0;
 }
 
@@ -288,7 +272,7 @@ function renderRandomPreview() {
   const box = $('#ed-random-preview');
   box.hidden = false;
   if (!randomPick) {
-    box.replaceChildren(el('div', {}, 'Não há perguntas por usar deste tema no banco (com estes filtros).'));
+    box.replaceChildren(el('div', {}, 'Não há perguntas por usar deste tema na base de dados (com estes filtros).'));
     return;
   }
   const q = randomPick.q;
@@ -332,7 +316,7 @@ $('#ed-random-diff').addEventListener('change', () => {
 $('#ed-undo').onclick = undoReplace;
 
 async function deleteEntry(entry) {
-  if (!confirm(`Apagar do banco a pergunta «${questionText(entry.q).slice(0, 80)}»?\nO histórico de utilização desta pergunta perde-se.`)) return;
+  if (!confirm(`Apagar da base de dados a pergunta «${questionText(entry.q).slice(0, 80)}»?\nO histórico de utilização desta pergunta perde-se.`)) return;
   try {
     await bankDeleteOne(entry.id);
     bank = bank.filter(e => e.id !== entry.id);
@@ -362,7 +346,7 @@ function openBank(target = null) {
   $('#bank-search').focus();
 }
 
-function renderBankButton() { $('#btn-bank').textContent = `Banco (${bank.length})`; }
+function renderBankButton() { $('#btn-bank').textContent = `Base de Dados (${bank.length})`; }
 
 function renderBank() {
   const query = normText($('#bank-search').value);
@@ -400,7 +384,7 @@ function renderBank() {
     );
   });
   if (matches.length > BANK_LIST_LIMIT) items.push(el('li', { class: 'bi-more' }, `… e mais ${matches.length - BANK_LIST_LIMIT}. Refina a pesquisa.`));
-  if (!bank.length) items.push(el('li', { class: 'bi-more' }, 'O banco está vazio. Arquiva o quiz atual ou importa quizzes antigos para começar.'));
+  if (!bank.length) items.push(el('li', { class: 'bi-more' }, 'A base de dados está vazia. Arquiva o quiz atual ou importa quizzes antigos para começar.'));
   $('#bank-list').replaceChildren(...items);
 }
 
@@ -430,7 +414,7 @@ $('#bank-archive').onclick = async () => {
   if (!n) { alert('O quiz não tem perguntas completas para arquivar.'); return; }
   if (!confirm(`Marcar as ${n} perguntas completas como usadas em “${quiz.meta.title}” (${formatDate(quiz.meta.date)})?\n\nFaz isto depois da quiz night. Se mudares depois a pergunta, arquiva outra vez para atualizar.`)) return;
   await archiveQuiz(quiz);
-  alert(`${n} perguntas arquivadas no banco.`);
+  alert(`${n} perguntas arquivadas na base de dados.`);
 };
 
 $('#bank-import-quizzes').onclick = () => $('#bank-quiz-files').click();
@@ -451,7 +435,7 @@ $('#bank-quiz-files').addEventListener('change', async e => {
 
 $('#bank-export').onclick = () => {
   const payload = { format: BANK_FORMAT, version: 1, exportedAt: new Date().toISOString(), entries: bank };
-  download(`banco-de-perguntas-${todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  download(`base-de-dados-perguntas-${todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json');
 };
 
 $('#bank-import').onclick = () => $('#bank-file').click();
@@ -461,7 +445,7 @@ $('#bank-file').addEventListener('change', async e => {
   if (!file) return;
   try {
     const raw = JSON.parse(await file.text());
-    if (raw.format !== BANK_FORMAT || !Array.isArray(raw.entries)) throw new Error('Não é um ficheiro de banco de perguntas.');
+    if (raw.format !== BANK_FORMAT || !Array.isArray(raw.entries)) throw new Error('Não é um ficheiro de base de dados de perguntas.');
     const changed = [];
     for (const incoming of raw.entries.map(normalizeEntry).filter(Boolean)) {
       const existing = bank.find(x => x.id === incoming.id);
@@ -471,8 +455,8 @@ $('#bank-file').addEventListener('change', async e => {
       changed.push(existing);
     }
     await persistBank(changed);
-    alert(`${changed.length} perguntas importadas/atualizadas no banco.`);
+    alert(`${changed.length} perguntas importadas/atualizadas na base de dados.`);
   } catch (err) {
-    alert('Não foi possível importar o banco:\n' + err.message);
+    alert('Não foi possível importar a base de dados:\n' + err.message);
   }
 });

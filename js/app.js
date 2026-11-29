@@ -52,6 +52,17 @@ function save() {
 
 function setSaveState(text) { $('#save-state').textContent = text; }
 
+// Antes de abrir a pré-visualização ou o quiz aleatório, grava já o que estiver pendente.
+['#link-preview', '#link-random'].forEach(sel => $(sel).addEventListener('click', async e => {
+  if (!saveTimer) return;
+  e.preventDefault();
+  const href = e.currentTarget.href;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try { await kvSet('current', quiz); } catch (err) { console.error(err); }
+  location.href = href;
+}));
+
 // ---------------------------------------------------------------------------
 // Slots
 // ---------------------------------------------------------------------------
@@ -189,7 +200,8 @@ function renderGrid() {
   quiz.themes.forEach((theme, t) => {
     const filled = theme.questions.filter(isFilled).length;
     nodes.push(el('div', {
-      class: 'theme-head', style: `--c:${theme.color}`, title: 'Duplo-clique para renomear',
+      // --o: ordem no telemóvel, onde a grelha mostra um tema de cada vez (ver style.css).
+      class: 'theme-head', style: `--c:${theme.color};--o:${t * (quiz.perTheme + 1)}`, title: 'Duplo-clique para renomear',
       ondblclick: () => renameTheme(t),
     }, theme.name, el('small', {}, `${filled}/${quiz.perTheme}`)));
   });
@@ -208,7 +220,7 @@ function cellNode(t, q) {
   const state = isFilled(question) ? 'filled' : isStarted(question) ? 'partial' : 'empty';
   const ref = { kind: 'theme', t, q };
   const node = el('div', {
-    class: `cell ${state}`, style: `--c:${theme.color}`, tabindex: '0', draggable: 'true',
+    class: `cell ${state}`, style: `--c:${theme.color};--o:${t * (quiz.perTheme + 1) + q + 1}`, tabindex: '0', draggable: 'true',
     'data-t': String(t),
     onclick: () => openEditor(ref),
     onkeydown: e => { if (e.key === 'Enter') openEditor(ref); },
