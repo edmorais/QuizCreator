@@ -10,7 +10,7 @@
 // Ao mudar a lista de ficheiros, sobe a versão para limpar as caches antigas.
 // ---------------------------------------------------------------------------
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP_CACHE = `quizcreator-app-${VERSION}`;
 const CDN_CACHE = `quizcreator-cdn-${VERSION}`;
 

@@ -210,4 +210,4 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && !document.fullscreenElement) showSetup();
 });
 
-initPreview();
+initPreview().finally(() => { $('#loading').hidden = true; });

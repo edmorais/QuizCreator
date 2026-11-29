@@ -33,6 +33,7 @@ async function init() {
   await loadBank();
   await mergeBase();
   render();
+  $('#loading').hidden = true;
 }
 
 function save() {
@@ -677,4 +678,4 @@ document.addEventListener('drop', e => {
   importQuizFile(e.dataTransfer.files[0]);
 });
 
-init();
+init().finally(() => { $('#loading').hidden = true; });

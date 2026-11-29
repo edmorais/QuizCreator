@@ -91,7 +91,7 @@ Os templates estão em `js/templates.js`. Cada um define cores, letras, fundos (
 
 O PowerPoint não embute as letras no ficheiro. Palatino Linotype, Segoe UI, Bahnschrift, Constantia e Corbel vêm com o Windows; Gill Sans MT, Century Gothic e Cooper Black vêm com o Microsoft Office.
 
-A biblioteca [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 3.12.0 é carregada do jsDelivr.
+A biblioteca [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 3.12.0 é carregada do jsDelivr só quando é precisa (`loadPptxLib()` em `export.js`): começa a descarregar ao abrir a exportação, para não atrasar o arranque.
 
 ## PWA
 

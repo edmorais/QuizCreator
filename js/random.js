@@ -369,4 +369,4 @@ document.addEventListener('keydown', e => {
   }
 });
 
-initRandom();
+initRandom().finally(() => { $('#loading').hidden = true; });

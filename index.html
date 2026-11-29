@@ -13,10 +13,11 @@
       if (/^[a-z]+$/.test(prefs.palette || '')) document.documentElement.dataset.palette = prefs.palette;
     } catch (e) {}
   </script>
-  <!-- Outfit, a letra do BoldKit. Sem ligação, usa a letra do sistema. -->
+  <!-- Outfit, a letra do BoldKit, sem bloquear o primeiro desenho. Sem ligação, usa a letra do sistema. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap"></noscript>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f37373">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -24,6 +25,9 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Visível até os dados do browser estarem prontos -->
+  <div id="loading" class="loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>A carregar…</span></div>
+
   <header class="topbar">
     <!-- O título abre o menu da aplicação (quiz novo, importar, exportar, sobre) -->
     <details class="menu brand-menu">
@@ -398,7 +402,6 @@
     </form>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <script src="banco/base.js"></script>
   <script src="js/model.js"></script>
   <script src="js/db.js"></script>

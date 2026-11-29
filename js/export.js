@@ -7,6 +7,7 @@
 const exportDialog = $('#export-dialog');
 
 function openExport() {
+  loadPptxLib().catch(() => {}); // começa já a descarregar; o erro aparece ao exportar
   const p = quiz.presentation;
   $('#ex-mode').value = p.mode;
   $('#ex-answers').value = p.answers;
@@ -335,10 +336,30 @@ async function addMediaTo(p, m, boxPx) {
 // PowerPoint: sequência de slides
 // ---------------------------------------------------------------------------
 
-function newDeck(qz) {
-  if (typeof PptxGenJS === 'undefined') {
-    throw new Error('A biblioteca de PowerPoint não carregou. Verifica a ligação à internet e recarrega a página.');
+// A biblioteca do PowerPoint (PptxGenJS, várias centenas de KB) só é descarregada
+// quando é precisa: ao abrir a exportação ou ao exportar. Assim não atrasa o arranque.
+const PPTX_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+let pptxLib = null;
+function loadPptxLib() {
+  if (typeof PptxGenJS !== 'undefined') return Promise.resolve();
+  if (!pptxLib) {
+    pptxLib = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = PPTX_URL;
+      script.onload = resolve;
+      script.onerror = () => {
+        pptxLib = null;
+        script.remove();
+        reject(new Error('A biblioteca de PowerPoint não carregou. Verifica a ligação à internet e tenta de novo.'));
+      };
+      document.head.append(script);
+    });
   }
+  return pptxLib;
+}
+
+async function newDeck(qz) {
+  await loadPptxLib();
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
   pptx.title = qz.meta.title;
@@ -358,7 +379,7 @@ function tiebreakSlides(deck, items, notes) {
 // Apresentação para corrigir: cada pergunta em dois slides, primeiro a pergunta
 // e depois só a resposta, em destaque. As de desempate ficam no fim.
 async function buildAnswersPptx(qz) {
-  const deck = newDeck(qz);
+  const deck = await newDeck(qz);
   const notes = qz.presentation.notes;
   const plan = readingPlan(qz);
   const pair = async info => {
@@ -388,7 +409,7 @@ async function buildAnswersPptx(qz) {
 }
 
 async function buildPptx(qz) {
-  const deck = newDeck(qz);
+  const deck = await newDeck(qz);
   const opts = qz.presentation;
   const plan = readingPlan(qz);
   const special = async it => {
