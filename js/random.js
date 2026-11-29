@@ -358,7 +358,7 @@ $('#rq-themes').addEventListener('change', updateAvailable);
 $('#rq-all').onclick = () => { document.querySelectorAll('#rq-themes input').forEach(i => { i.checked = true; }); updateAvailable(); };
 $('#rq-none').onclick = () => { document.querySelectorAll('#rq-themes input').forEach(i => { i.checked = false; }); updateAvailable(); };
 $('#rq-start').onclick = () => startGame();
-$('#rq-quit').onclick = () => { if (!game || confirm('Desistir deste quiz?')) showSetup(); };
+$('#rq-quit').onclick = async () => { if (!game || await ask('As respostas deste quiz perdem-se.', { title: 'Desistir deste quiz?', ok: 'Desistir' })) showSetup(); };
 
 document.addEventListener('keydown', e => {
   if (!game || $('#rq-stage').hidden || typingInField(e) || e.altKey || e.ctrlKey || e.metaKey) return;

@@ -57,7 +57,7 @@
     </div>
     <div class="actions">
       <button id="btn-bank" title="Base de dados de perguntas">Base de Dados</button>
-      <a id="link-preview" class="btn icon" href="preview.html" title="Pré-visualizar: ver o quiz pergunta a pergunta, como na apresentação" aria-label="Pré-visualizar">▶</a>
+      <a id="link-preview" class="btn" href="preview.html" title="Ver o quiz pergunta a pergunta, como na apresentação"><span aria-hidden="true">▶</span> Ver quiz</a>
       <button id="btn-export" class="primary" title="PowerPoint, guião e Markdown">Exportar apresentação</button>
       <input id="file-input" type="file" accept=".json,application/json" hidden>
     </div>
@@ -349,9 +349,10 @@
       <div class="bank-actions">
         <a id="link-random" class="btn" href="random.html" title="Jogar um quiz com perguntas sorteadas desta base de dados">🎯 Jogar quiz aleatório</a>
         <button type="button" id="bank-archive" class="primary" title="Depois da quiz night: marca as perguntas como usadas">Arquivar quiz atual</button>
-        <button type="button" id="bank-import-quizzes" title="Regista quizzes antigos (.json) como já usados">Importar quizzes antigos</button>
-        <button type="button" id="bank-export">Exportar base de dados</button>
-        <button type="button" id="bank-import">Importar base de dados</button>
+        <span class="bank-files-label">Ficheiros</span>
+        <button type="button" id="bank-export" class="small" title="Guardar a base de dados num ficheiro .json (cópia de segurança ou outro dispositivo)">Exportar base de dados</button>
+        <button type="button" id="bank-import" class="small" title="Juntar as perguntas de um ficheiro .json exportado">Importar base de dados</button>
+        <button type="button" id="bank-import-quizzes" class="small" title="Regista quizzes antigos (.json) como já usados">Importar quizzes antigos</button>
         <input id="bank-quiz-files" type="file" accept=".json,application/json" multiple hidden>
         <input id="bank-file" type="file" accept=".json,application/json" hidden>
       </div>

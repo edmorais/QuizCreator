@@ -88,7 +88,7 @@ exportDialog.addEventListener('close', async () => {
   } catch (err) {
     console.error(err);
     setSaveState('');
-    alert('Erro na exportação:\n' + err.message);
+    tell(err.message, 'Erro na exportação');
   }
 });
 

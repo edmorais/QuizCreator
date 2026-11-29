@@ -343,8 +343,8 @@ function renderStatus() {
   else list.replaceChildren(...warnings.map(w => el('li', {}, w)));
 }
 
-function renameTheme(t) {
-  const name = prompt('Nome do tema:', quiz.themes[t].name);
+async function renameTheme(t) {
+  const name = await askText('Nome do tema', quiz.themes[t].name);
   if (name && name.trim()) {
     quiz.themes[t].name = name.trim();
     save();
@@ -578,7 +578,7 @@ $('#ed-media-file').addEventListener('change', async e => {
   e.target.value = '';
   if (!file || !current) return;
   const mb = file.size / 1048576;
-  if (mb > MAX_MEDIA_MB && !confirm(`O ficheiro tem ${mb.toFixed(0)} MB. Ficheiros grandes tornam o JSON e o PowerPoint pesados. Continuar?`)) return;
+  if (mb > MAX_MEDIA_MB && !(await ask(`O ficheiro tem ${mb.toFixed(0)} MB. Ficheiros grandes tornam o JSON e o PowerPoint pesados.`, { title: 'Ficheiro grande', ok: 'Usar na mesma' }))) return;
   const ref = current;
   const data = await readFileAsDataURL(file);
   getSlot(ref).media = { kind: mediaKindFromMime(file.type) || 'image', name: file.name, mime: file.type, data, url: '' };
@@ -637,8 +637,8 @@ editor.addEventListener('close', () => { current = null; document.querySelectorA
 
 function hasContent() { return allRefs().some(r => isStarted(getSlot(r))); }
 
-$('#btn-new').onclick = () => {
-  if (hasContent() && !confirm('Começar um quiz novo? O atual será substituído (podes desfazer com Ctrl+Z).')) return;
+$('#btn-new').onclick = async () => {
+  if (hasContent() && !(await ask('O quiz atual será substituído. Podes desfazer com Ctrl+Z.', { title: 'Começar um quiz novo?', ok: 'Quiz novo' }))) return;
   pushQuizUndo('novo quiz');
   quiz = quizFromDefaults();
   save();
@@ -659,14 +659,14 @@ $('#file-input').addEventListener('change', e => {
 async function importQuizFile(file) {
   try {
     const { quiz: imported, notes } = normalizeQuiz(JSON.parse(await file.text()));
-    if (hasContent() && !confirm(`Importar "${imported.meta.title}"? O quiz atual será substituído.`)) return;
+    if (hasContent() && !(await ask('O quiz atual será substituído. Podes desfazer com Ctrl+Z.', { title: `Importar «${imported.meta.title}»?`, ok: 'Importar' }))) return;
     pushQuizUndo('importar quiz');
     quiz = imported;
     save();
     render();
-    if (notes.length) alert('Importado com avisos:\n\n' + notes.join('\n'));
+    if (notes.length) tell(notes.join('\n'), 'Importado com avisos');
   } catch (err) {
-    alert('Não foi possível importar o ficheiro:\n' + err.message);
+    tell(err.message, 'Não foi possível importar o ficheiro');
   }
 }
 

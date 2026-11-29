@@ -655,6 +655,52 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// ---------------------------------------------------------------------------
+// Diálogos da aplicação. Substituem alert(), confirm() e prompt(), que alguns
+// browsers (e janelas embutidas) bloqueiam sem mostrar nada.
+// ---------------------------------------------------------------------------
+
+function appDialog({ title, message = '', ok = 'OK', cancel = null, input = null, danger = false }) {
+  return new Promise(resolve => {
+    const field = input ? el('input', { value: input.value || '', 'aria-label': title || 'Texto' }) : null;
+    const paragraphs = String(message).split(/\n{2,}/).filter(Boolean).map(p =>
+      el('p', {}, ...p.split('\n').flatMap((line, i) => (i ? [el('br'), line] : [line]))));
+    const dlg = el('dialog', { class: 'small app-dialog' });
+    dlg.append(el('form', { method: 'dialog' },
+      title ? el('h3', {}, title) : null,
+      paragraphs.length ? el('div', { class: 'app-dialog-msg' }, paragraphs) : null,
+      field,
+      el('footer', { class: 'ed-foot' },
+        cancel ? el('button', { value: 'cancel' }, cancel) : el('span'),
+        el('button', { value: 'ok', class: danger ? 'primary is-danger' : 'primary' }, ok)),
+    ));
+    if (field) {
+      field.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dlg.close('ok'); } });
+    }
+    dlg.addEventListener('close', () => {
+      const accepted = dlg.returnValue === 'ok';
+      dlg.remove();
+      resolve(input ? (accepted ? field.value : null) : accepted);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+    if (field) { field.focus(); field.select(); } else dlg.querySelector('button.primary').focus();
+  });
+}
+
+// Aviso com um só botão.
+function tell(message, title) { return appDialog({ title, message }); }
+
+// Pergunta sim/não: devolve true se a pessoa confirmar.
+function ask(message, { title, ok = 'Continuar', cancel = 'Cancelar', danger = false } = {}) {
+  return appDialog({ title, message, ok, cancel, danger });
+}
+
+// Pede um texto: devolve o texto, ou null se a pessoa cancelar.
+function askText(title, value = '', ok = 'Guardar') {
+  return appDialog({ title, input: { value }, ok, cancel: 'Cancelar' });
+}
+
 function slugify(s) {
   return str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quiz';
 }

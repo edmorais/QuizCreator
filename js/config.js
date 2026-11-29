@@ -109,9 +109,9 @@ function parkedThemes() {
     }, `+ ${t.name}`),
     t.custom ? el('button', {
       type: 'button', class: 'danger', title: 'Apagar o tema e as suas perguntas',
-      onclick: () => {
+      onclick: async () => {
         const n = (t.questions || []).filter(isStarted).length;
-        if (n && !confirm(`Apagar “${t.name}” e as ${n} perguntas que tem? (podes desfazer)`)) return;
+        if (n && !(await ask(`Apaga também ${n === 1 ? 'a pergunta que tem' : `as ${n} perguntas que tem`}. Podes desfazer.`, { title: `Apagar «${t.name}»?`, ok: 'Apagar', danger: true }))) return;
         applyChange(`apagar ${t.name}`, () => { quiz.parked = quiz.parked.filter(p => p.id !== t.id); });
       },
     }, '×') : null,
@@ -123,8 +123,8 @@ function addThemeForm() {
   const add = () => {
     const name = input.value.trim();
     if (!name) return;
-    if (quiz.themes.length >= MAX_THEMES) { alert(`O quiz já tem ${MAX_THEMES} temas.`); return; }
-    if (quizTotal(quiz) - quiz.themes.length * quiz.perTheme + (quiz.themes.length + 1) > MAX_QUESTIONS) { alert('Não cabe mais nenhum tema no limite de perguntas.'); return; }
+    if (quiz.themes.length >= MAX_THEMES) { tell(`O quiz já tem ${MAX_THEMES} temas.`); return; }
+    if (quizTotal(quiz) - quiz.themes.length * quiz.perTheme + (quiz.themes.length + 1) > MAX_QUESTIONS) { tell('Não cabe mais nenhum tema no limite de perguntas.'); return; }
     applyChange(`acrescentar ${name}`, () => {
       quiz.themes.push(newTheme({ id: `custom-${slugify(name)}-${uid().slice(0, 4)}`, name, color: nextColor(), custom: true }, quiz.perTheme));
     });
@@ -144,7 +144,7 @@ function specialsTable() {
       el('label', { class: 'check', title: 'Incluir no quiz' }, el('input', {
         type: 'checkbox', ...(sp.enabled ? { checked: '' } : {}),
         onchange: e => {
-          if (e.target.checked && quizTotal(quiz) + 1 > MAX_QUESTIONS && quiz.perTheme === 1) { e.target.checked = false; alert('Não cabe no limite de perguntas.'); return; }
+          if (e.target.checked && quizTotal(quiz) + 1 > MAX_QUESTIONS && quiz.perTheme === 1) { e.target.checked = false; tell('Não cabe no limite de perguntas.'); return; }
           applyChange(e.target.checked ? `ligar ${sp.name}` : `desligar ${sp.name}`, () => { sp.enabled = e.target.checked; });
         },
       })),
@@ -172,8 +172,8 @@ function specialsTable() {
       iconButton('↓', 'Descer', () => applyChange('mudar a ordem das especiais', () => moveItem(quiz.specials, i, 1)), i === quiz.specials.length - 1),
       sp.id.startsWith('extra') ? el('button', {
         type: 'button', class: 'danger',
-        onclick: () => {
-          if (isStarted(sp.q) && !confirm(`Apagar “${sp.name}” e a pergunta que tem? (podes desfazer)`)) return;
+        onclick: async () => {
+          if (isStarted(sp.q) && !(await ask('Apaga também a pergunta que tem. Podes desfazer.', { title: `Apagar «${sp.name}»?`, ok: 'Apagar', danger: true }))) return;
           applyChange(`apagar ${sp.name}`, () => { quiz.specials.splice(i, 1); });
         },
       }, 'Apagar') : el('span'),
@@ -195,10 +195,11 @@ function addExtraButton() {
 function sizeControls() {
   const max = maxPerTheme(quiz);
   const per = el('select', {
-    onchange: e => {
-      const next = Number(e.target.value);
+    onchange: async e => {
+      const select = e.target;
+      const next = Number(select.value);
       const lost = quiz.themes.flatMap(t => t.questions.slice(next)).filter(isStarted).length;
-      if (lost && !confirm(`Reduzir apaga ${lost} ${lost === 1 ? 'pergunta' : 'perguntas'} das últimas linhas da grelha. Continuar? (podes desfazer)`)) { e.target.value = String(quiz.perTheme); return; }
+      if (lost && !(await ask(`Apaga ${lost === 1 ? '1 pergunta' : `${lost} perguntas`} das últimas linhas da grelha. Podes desfazer.`, { title: 'Reduzir o quiz?', ok: 'Reduzir', danger: true }))) { select.value = String(quiz.perTheme); return; }
       applyChange('mudar o tamanho do quiz', () => { quiz.perTheme = next; });
     },
   }, Array.from({ length: max }, (_, i) => {

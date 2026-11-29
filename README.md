@@ -25,7 +25,7 @@ Convém exportar o quiz e a base de dados com regularidade, sobretudo antes de u
 1. Abrir a aplicação. Na primeira vez aparece uma apresentação rápida, que se pode rever em **Quiz Creator › Sobre…**.
 2. Escrever o título, a data e o local do quiz, no topo.
 3. Preencher as perguntas: clicar numa célula da grelha para a escrever, ou usar **🎲 Preencher** para sortear perguntas da base de dados.
-4. Rever o quiz com o botão **▶** (pré-visualizar).
+4. Rever o quiz com o botão **▶ Ver quiz**.
 5. Carregar em **Exportar apresentação** e escolher o template do PowerPoint.
 
 ## O quiz de origem
@@ -73,7 +73,7 @@ No separador **Ordem do quiz** escolhe-se entre uma ronda por tema ou a ordem mi
 
 ## Pré-visualizar
 
-O botão **▶** mostra o quiz slide a slide, pela ordem da apresentação. No início escolhe-se se a resposta certa aparece depois de cada pergunta ou só no fim, ronda a ronda.
+O botão **▶ Ver quiz** mostra o quiz slide a slide, pela ordem da apresentação. No início escolhe-se se a resposta certa aparece depois de cada pergunta ou só no fim, ronda a ronda.
 
 Para avançar e recuar, usar os botões, as setas do teclado ou deslizar o dedo no ecrã. O menu no topo salta para cada ronda, e **⛶** põe a pré-visualização em ecrã inteiro.
 

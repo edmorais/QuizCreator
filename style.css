@@ -755,7 +755,15 @@ dialog.drawer {
 .drawer-inner { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; height: 100%; }
 .drawer-inner .row select { width: auto; }
 .bank-target { background: var(--accent-soft); color: var(--accent); border-radius: var(--radius-sm); padding: 6px 10px; font-weight: 600; }
-.bank-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Ações: duas principais lado a lado; por baixo, os ficheiros, em botões mais leves */
+.bank-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.bank-actions > #link-random, .bank-actions > #bank-archive { grid-column: span 3; }
+.bank-actions > .small { grid-column: span 2; }
+.bank-files-label { grid-column: 1 / -1; margin-top: 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bank-actions button, .bank-actions a.btn { white-space: normal; line-height: 1.2; text-align: center; min-width: 0; }
+.bank-actions .small { min-height: 34px; padding: 5px 8px; font-size: 11px; border-width: var(--bw-sm); box-shadow: 2px 2px 0 var(--shadow-c); }
+.bank-actions .small:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow-c); }
+.bank-actions .small:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
 .bank-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .bank-item { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: var(--radius-sm); padding: 8px 10px; background: var(--panel-2); }
 .bi-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
@@ -851,8 +859,8 @@ a.btn.primary { color: var(--on-primary); }
 .brand-menu[open] .brand-caret { transform: rotate(180deg); }
 .brand-menu .menu-pop { left: 0; right: auto; }
 .welcome-credit { margin: -8px 0 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-/* Pré-visualizar: só o ícone, em amarelo (o mesmo em todas as paletas) */
-#link-preview, #link-preview:hover { background: var(--warning-c); color: var(--on-pop); font-size: 15px; }
+/* Ver quiz (pré-visualizar): em amarelo, o mesmo em todas as paletas */
+#link-preview, #link-preview:hover { background: var(--warning-c); color: var(--on-pop); }
 /* Quiz aleatório, dentro do banco */
 #link-random, #link-random:hover { background: var(--secondary); color: var(--on-secondary); }
 button.primary, button.primary:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); border-color: var(--line); }
@@ -1218,10 +1226,10 @@ dialog.editor .ed-foot, dialog.wide .ed-foot { border-top: var(--bw) solid var(-
   .meta #meta-title { grid-column: 1 / -1; }
   .topbar > .actions { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   .actions > * { grid-column: span 3; min-width: 0; }
-  /* Base de dados numa linha; ▶ e Exportar juntos na seguinte */
+  /* Base de dados numa linha; Ver quiz e Exportar juntos na seguinte */
   #btn-bank { order: 2; grid-column: 1 / -1; }
-  #link-preview { order: 6; grid-column: span 1; }
-  #btn-export { order: 7; grid-column: span 5; }
+  #link-preview { order: 6; grid-column: span 2; }
+  #btn-export { order: 7; grid-column: span 4; }
   .actions button, .actions summary.btn, .actions a.btn { width: 100%; padding-left: 6px; padding-right: 6px; overflow: hidden; text-overflow: ellipsis; }
   .brand-menu .menu-pop { max-width: calc(100vw - 24px); min-width: min(300px, calc(100vw - 24px)); }
 
@@ -1308,6 +1316,27 @@ dialog.editor .ed-foot, dialog.wide .ed-foot { border-top: var(--bw) solid var(-
   .tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   dialog.drawer { width: 100vw; border-width: 0; }
   .drawer-inner { padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
-  .bank-actions button { flex: 1 1 auto; }
   .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+
+/* ------------------------------------------------------------------------
+   Diálogos da aplicação (confirmar, avisar, pedir texto)
+   ------------------------------------------------------------------------ */
+dialog.app-dialog { width: min(460px, calc(100vw - 24px)); }
+.app-dialog form { gap: 14px; }
+.app-dialog-msg p { margin: 0 0 8px; line-height: 1.45; }
+.app-dialog-msg p:last-child { margin-bottom: 0; }
+.app-dialog .ed-foot { gap: 10px; }
+button.primary.is-danger, button.primary.is-danger:hover:not(:disabled) { background: var(--danger-c); color: #fff; }
+@media (max-width: 700px) {
+  dialog.app-dialog {
+    width: calc(100vw - 24px);
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    border-width: var(--bw);
+    box-shadow: var(--shadow-lg);
+  }
+  .app-dialog form { min-height: 0; }
+  .app-dialog .ed-foot > * { flex: 1; }
 }

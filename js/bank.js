@@ -132,7 +132,7 @@ async function persistBank(entries) {
     await bankPutMany(entries);
   } catch (e) {
     console.error(e);
-    alert('Não foi possível gravar a base de dados no browser. Exporta-a para não perderes dados.');
+    tell('Exporta a base de dados para não perderes dados.', 'Não foi possível gravar a base de dados no browser');
   }
   reindexBank();
   render();
@@ -150,12 +150,12 @@ async function archiveQuiz(qz) {
 
 async function saveToBank(ref) {
   const q = getSlot(ref);
-  if (!questionText(q).trim()) { alert('Escreve a pergunta antes de a guardar na base de dados.'); return; }
+  if (!questionText(q).trim()) { tell('Escreve a pergunta antes de a guardar na base de dados.'); return; }
   await persistBank([upsertEntry(themeIdOfRef(ref), q, null, new Date().toISOString())]);
   setSaveState('Pergunta guardada na base de dados');
 }
 
-function useEntry(entry) {
+async function useEntry(entry) {
   let ref = bankTarget;
   if (!ref) {
     const sp = enabledSpecials(quiz).find(s => specialBankId(s) === entry.theme);
@@ -163,21 +163,21 @@ function useEntry(entry) {
     if (sp) ref = { kind: 'special', id: sp.id };
     else if (t >= 0) {
       const q = quiz.themes[t].questions.findIndex(x => !isStarted(x));
-      if (q < 0) { alert(`Não há células vazias em “${quiz.themes[t].name}”. Abre uma pergunta e usa “Procurar na base de dados” para a substituir.`); return; }
+      if (q < 0) { tell(`Não há células vazias em «${quiz.themes[t].name}». Abre uma pergunta e usa «Procurar na base de dados» para a substituir.`); return; }
       ref = { kind: 'theme', t, q };
     } else {
-      alert(`“${themeInfo(entry.theme, entry).name}” não faz parte deste quiz. Abre uma pergunta e usa “Procurar na base de dados” para a pôr noutro lugar.`);
+      tell(`«${themeInfo(entry.theme, entry).name}» não faz parte deste quiz. Abre uma pergunta e usa «Procurar na base de dados» para a pôr noutro lugar.`);
       return;
     }
   }
   // A aproximação e a guilhotina têm formato próprio: só podem ir para o seu lugar.
   if (slotKind(ref) !== kindOfTheme(entry.theme)) {
     const name = themeInfo(slotKind(ref) === 'theme' ? entry.theme : themeIdOfRef(ref)).name.toLowerCase();
-    alert(`Perguntas de ${name} só podem ir para o lugar da ${name} (e vice-versa).`);
+    tell(`Perguntas de ${name} só podem ir para o lugar da ${name} (e vice-versa).`);
     return;
   }
-  if (allRefs().some(r => !sameRef(r, ref) && getSlot(r).id === entry.id) && !confirm('Esta pergunta já está neste quiz. Usar outra vez?')) return;
-  if (isStarted(getSlot(ref)) && !confirm(`Substituir a ${refLabel(ref).toLowerCase()}?`)) return;
+  if (allRefs().some(r => !sameRef(r, ref) && getSlot(r).id === entry.id) && !(await ask('Esta pergunta já está neste quiz.', { title: 'Usar outra vez?', ok: 'Usar outra vez' }))) return;
+  if (isStarted(getSlot(ref)) && !(await ask('A pergunta que lá está é substituída. Podes desfazer no editor.', { title: `Substituir a ${refLabel(ref).toLowerCase()}?`, ok: 'Substituir' }))) return;
 
   $('#bank').close();
   replaceSlot(ref, entryCopy(entry));
@@ -316,7 +316,7 @@ $('#ed-random-diff').addEventListener('change', () => {
 $('#ed-undo').onclick = undoReplace;
 
 async function deleteEntry(entry) {
-  if (!confirm(`Apagar da base de dados a pergunta «${questionText(entry.q).slice(0, 80)}»?\nO histórico de utilização desta pergunta perde-se.`)) return;
+  if (!(await ask(`«${questionText(entry.q).slice(0, 80)}»\n\nO histórico de utilização desta pergunta perde-se.`, { title: 'Apagar da base de dados?', ok: 'Apagar', danger: true }))) return;
   try {
     await bankDeleteOne(entry.id);
     bank = bank.filter(e => e.id !== entry.id);
@@ -324,7 +324,7 @@ async function deleteEntry(entry) {
     render();
     renderBank();
   } catch (e) {
-    alert('Não foi possível apagar: ' + e.message);
+    tell(e.message, 'Não foi possível apagar');
   }
 }
 
@@ -409,12 +409,24 @@ $('#bank-close').onclick = () => $('#bank').close();
 $('#bank').addEventListener('click', e => { if (e.target === $('#bank')) $('#bank').close(); });
 $('#bank').addEventListener('close', () => { bankTarget = null; });
 
+// Depois da quiz night: marca as perguntas completas como usadas. Se o quiz ainda
+// não estiver completo, avisa e deixa arquivar só as que estão completas.
 $('#bank-archive').onclick = async () => {
-  const n = quizSlots(quiz).filter(s => isFilled(s.q)).length;
-  if (!n) { alert('O quiz não tem perguntas completas para arquivar.'); return; }
-  if (!confirm(`Marcar as ${n} perguntas completas como usadas em “${quiz.meta.title}” (${formatDate(quiz.meta.date)})?\n\nFaz isto depois da quiz night. Se mudares depois a pergunta, arquiva outra vez para atualizar.`)) return;
+  const slots = quizSlots(quiz);
+  const n = slots.filter(s => isFilled(s.q)).length;
+  const missing = slots.length - n;
+  const where = `«${quiz.meta.title || 'Quiz sem título'}»${quiz.meta.date ? ` (${formatDate(quiz.meta.date)})` : ''}`;
+  if (!n) {
+    await tell('O quiz ainda não tem perguntas completas, com pergunta e resposta.', 'Nada para arquivar');
+    return;
+  }
+  const words = k => (k === 1 ? '1 pergunta' : `${k} perguntas`);
+  const message = missing
+    ? `O quiz ainda não está completo: ${missing === 1 ? 'falta 1 pergunta' : `faltam ${missing} perguntas`}.\n\nSe arquivares agora, só ${n === 1 ? 'a pergunta completa fica marcada como usada' : `as ${n} perguntas completas ficam marcadas como usadas`} em ${where}. Podes arquivar outra vez quando estiver completo.`
+    : `${n === 1 ? 'A pergunta fica marcada' : `As ${n} perguntas ficam marcadas`} como usadas em ${where}.\n\nFaz isto depois da quiz night. Se mudares depois alguma pergunta, arquiva outra vez para atualizar.`;
+  if (!(await ask(message, { title: 'Arquivar o quiz atual?', ok: missing ? `Arquivar ${words(n)}` : 'Arquivar' }))) return;
   await archiveQuiz(quiz);
-  alert(`${n} perguntas arquivadas na base de dados.`);
+  toast(`${words(n)} ${n === 1 ? 'arquivada' : 'arquivadas'} na base de dados.`);
 };
 
 $('#bank-import-quizzes').onclick = () => $('#bank-quiz-files').click();
@@ -430,7 +442,7 @@ $('#bank-quiz-files').addEventListener('change', async e => {
       errors.push(`${file.name}: ${err.message}`);
     }
   }
-  alert(`${total} perguntas de ${files.length - errors.length} quiz(zes) registadas como usadas.` + (errors.length ? '\n\nErros:\n' + errors.join('\n') : ''));
+  tell(`${total} perguntas de ${files.length - errors.length} quiz(zes) registadas como usadas.` + (errors.length ? '\n\nErros:\n' + errors.join('\n') : ''), 'Quizzes antigos importados');
 });
 
 $('#bank-export').onclick = () => {
@@ -455,8 +467,8 @@ $('#bank-file').addEventListener('change', async e => {
       changed.push(existing);
     }
     await persistBank(changed);
-    alert(`${changed.length} perguntas importadas/atualizadas na base de dados.`);
+    toast(`${changed.length} perguntas importadas ou atualizadas na base de dados.`);
   } catch (err) {
-    alert('Não foi possível importar a base de dados:\n' + err.message);
+    tell(err.message, 'Não foi possível importar a base de dados');
   }
 });

@@ -137,7 +137,10 @@ button.big, a.btn.big { min-height: 46px; padding: 10px 22px; font-size: 14px; }
   background: var(--pop);
   color: var(--on-pop);
 }
-.slide-body { flex: 1; display: flex; flex-direction: column; gap: 18px; justify-content: center; }
+/* Centrado quando cabe; quando não cabe, começa no topo (o cartão desliza por dentro) */
+.slide-body { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.slide-body > :first-child { margin-top: auto; }
+.slide-body > :last-child { margin-bottom: auto; }
 
 /* Pergunta */
 .pl-prompt { margin: 0; font-size: clamp(21px, 2.6vw + 10px, 46px); font-weight: 700; line-height: 1.18; letter-spacing: -.01em; }
@@ -315,6 +318,14 @@ button.big, a.btn.big { min-height: 46px; padding: 10px 22px; font-size: 14px; }
 /* Ecrã inteiro: só o palco e a navegação */
 :fullscreen .play-top { display: none; }
 
+/* Ecrãs de jogo: o palco ocupa a altura do ecrã, com o topo e a navegação sempre à vista.
+   A configuração e o resultado continuam a deslizar normalmente. */
+body.play:has(> .play-stage:not([hidden])) { height: 100vh; height: 100dvh; overflow: hidden; }
+body.play:has(> .play-stage:not([hidden])) .play-stage { min-height: 0; }
+body.play:has(> .play-stage:not([hidden])) .slide { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* No quiz aleatório, os botões de resposta ficam sempre visíveis no fundo do cartão */
+#rq-card .rq-actions { position: sticky; bottom: calc(-1 * clamp(20px, 3vw, 36px)); margin-bottom: calc(-1 * clamp(20px, 3vw, 36px)); padding: 10px 0 clamp(20px, 3vw, 36px); background: var(--panel); }
+
 /* Telemóvel */
 @media (max-width: 640px) {
   .play-top { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
@@ -324,11 +335,45 @@ button.big, a.btn.big { min-height: 46px; padding: 10px 22px; font-size: 14px; }
   .setup-card { padding: 16px; }
   .setup-row, .setup-card .radio-cards { grid-template-columns: 1fr; }
   .theme-picks { grid-template-columns: 1fr 1fr; }
-  .play-stage { padding: 12px 10px 14px; }
-  .slide { padding: 24px 16px 18px; gap: 14px; min-height: calc(100dvh - 170px); }
-  .pl-options { grid-template-columns: 1fr; }
-  .pl-match { grid-template-columns: 1fr; }
-  .pl-words { gap: 8px; }
+  /* Ecrãs de jogo compactos, para caberem sem deslizar */
+  .play-stage { padding: 8px 8px 10px; }
+  .slide { padding: 16px 12px 12px; gap: 10px; min-height: 0; box-shadow: var(--shadow-sm), inset 0 6px 0 var(--c, var(--primary)); }
+  .slide-body { gap: 10px; }
+  .slide-head { gap: 8px; }
+  .slide-head .chip { font-size: 11px; padding: 2px 8px; }
+  .slide-sub { font-size: 11px; }
+  .slide-n { min-width: 40px; padding: 0 8px; font-size: 20px; border-width: var(--bw-sm); }
+  .pl-prompt { font-size: clamp(18px, 5.4vw, 24px); line-height: 1.2; }
+  .pl-prompt-small { font-size: 14px; }
+  .pl-unit { font-size: 13px; }
+  .pl-options { grid-template-columns: 1fr; gap: 6px; }
+  .pl-option { font-size: 15px; }
+  .pl-option:not(:has(.pl-pick)) { padding: 6px 10px; gap: 10px; }
+  .pl-pick { min-height: 44px; padding: 6px 10px; gap: 10px; }
+  .pl-letter { min-width: 1.9em; height: 1.9em; font-size: .75em; }
+  .pl-match { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pl-match-col { font-size: 13px; gap: 5px; }
+  .pl-match-col li { padding: 4px 6px; gap: 6px; line-height: 1.2; }
+  .pl-match-to { font-size: 12px; padding: 0 5px; }
+  .pl-words { gap: 6px; }
+  .pl-word { padding: 8px 6px; font-size: clamp(17px, 5vw, 24px); box-shadow: 2px 2px 0 var(--shadow-c); border-width: var(--bw-sm); }
+  .pl-media img, .pl-media video { max-height: 26vh; }
+  .pl-placeholder { width: min(100%, 300px); }
+  .pl-answer { padding: 8px 12px; border-width: var(--bw-sm); box-shadow: 2px 2px 0 var(--shadow-c); }
+  .pl-answer-kick { font-size: 10.5px; }
+  .pl-answer-text { font-size: clamp(20px, 6vw, 28px); }
+  .pl-notes { font-size: 13px; margin-top: 2px; }
+  .answer-list { gap: 5px; }
+  .answer-list li { padding: 5px 8px; gap: 2px 10px; }
+  .al-q { font-size: 12px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .al-a { font-size: 15px; }
+  .rq-input { font-size: 16px; min-height: 44px; padding: 8px 12px; }
+  .rq-verdict { font-size: 15px; padding: 2px 10px; }
+  .rq-yours { font-size: 14px; }
+  .slide-body > .hint { font-size: 12.5px; }
+  #rq-card .rq-actions { bottom: -12px; margin-bottom: -12px; padding: 8px 0 12px; gap: 8px; }
+  .rq-actions button.big { min-height: 42px; padding: 8px 12px; }
+  .play-nav > button { min-height: 42px; }
   .answer-list li { grid-template-columns: auto minmax(0, 1fr); }
   .answer-list .n { grid-row: span 2; align-self: start; }
   .al-q { grid-column: 2; }
@@ -336,7 +381,7 @@ button.big, a.btn.big { min-height: 46px; padding: 10px 22px; font-size: 14px; }
   .rq-actions { justify-content: stretch; }
   .rq-actions > button { flex: 1; }
   .setup-go > * { flex: 1; }
-  .play-nav { gap: 10px; }
+  .play-nav { gap: 10px; padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
   .play-nav > button { min-width: 56px; }
 }
 @media (max-width: 380px) {
