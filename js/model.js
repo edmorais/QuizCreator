@@ -711,14 +711,42 @@ function formatDate(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function download(filename, content, type) {
+// Na app de Windows (Tauri) a página não descarrega ficheiros: abre a janela
+// «Guardar como» e grava o ficheiro escolhido. No browser, é uma descarga normal.
+// Devolve false se a pessoa cancelar.
+const TAURI = window.__TAURI__ && window.__TAURI__.dialog && window.__TAURI__.fs ? window.__TAURI__ : null;
+
+const FILE_TYPES = {
+  pptx: 'Apresentação PowerPoint',
+  json: 'Ficheiro JSON',
+  md: 'Markdown',
+};
+
+async function download(filename, content, type) {
   const blob = content instanceof Blob ? content : new Blob([content], { type });
+  if (TAURI) {
+    try {
+      const ext = filename.split('.').pop().toLowerCase();
+      const path = await TAURI.dialog.save({
+        defaultPath: filename,
+        filters: FILE_TYPES[ext] ? [{ name: FILE_TYPES[ext], extensions: [ext] }] : [],
+      });
+      if (!path) return false;
+      await TAURI.fs.writeFile(path, new Uint8Array(await blob.arrayBuffer()));
+      return true;
+    } catch (err) {
+      console.error(err);
+      tell(String(err && err.message ? err.message : err), 'Não foi possível guardar o ficheiro');
+      return false;
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
 }
 
 function readFileAsDataURL(file) {

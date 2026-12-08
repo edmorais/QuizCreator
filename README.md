@@ -132,6 +132,16 @@ Também pode ser instalada como aplicação:
 
 Depois da primeira visita, a aplicação abre sem ligação à internet. Exportar em PowerPoint precisa de ligação na primeira vez, para carregar a biblioteca que cria os ficheiros.
 
+## App para Windows
+
+Também há uma versão para instalar no Windows 10 e 11, que funciona sem browser e sem ligação à internet (incluindo a exportação em PowerPoint).
+
+1. Em [Releases](https://github.com/edmorais/QuizCreator/releases), descarregar o ficheiro `…_x64-setup.exe` da versão mais recente.
+2. Abrir o ficheiro e seguir o instalador. Não pede permissões de administrador.
+3. Se o Windows mostrar «O Windows protegeu o seu PC», carregar em **Mais informações › Executar mesmo assim**. O aviso aparece porque o instalador não tem assinatura digital.
+
+Na app, exportar abre a janela «Guardar como» do Windows. Os dados da app ficam no computador, separados dos da versão web: para os passar de uma para a outra, exportar e importar o quiz e a base de dados em JSON.
+
 ## Problemas comuns
 
 - **O quiz não aparece noutro computador.** Os dados ficam em cada browser. Exportar o JSON no primeiro computador e importá-lo no segundo.

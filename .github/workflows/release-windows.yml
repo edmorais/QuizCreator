@@ -1,0 +1,57 @@
+# Gera o instalador de Windows (Tauri 2) e cria um rascunho de release no GitHub.
+#
+# Para lançar uma versão:
+#   1. Subir "version" em package.json (por exemplo 1.1.0) e fazer commit.
+#   2. Criar e enviar a tag:  git tag v1.1.0 && git push origin v1.1.0
+#   3. Rever o rascunho em GitHub › Releases e publicá-lo.
+#
+# Também se pode correr à mão em Actions › Release (Windows) › Run workflow.
+
+name: Release (Windows)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar o instalador e criar o rascunho de release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Quiz Creator v__VERSION__'
+          releaseBody: |
+            Instaladores para Windows 10 e 11 (64 bits):
+
+            - **Quiz.Creator_…_x64-setup.exe**: instalador recomendado (instala só para o utilizador, sem pedir permissões de administrador).
+            - **Quiz.Creator_…_x64_pt-PT.msi**: para instalação gerida (por exemplo, em vários computadores).
+
+            Os quizzes e a base de dados ficam guardados no computador, separados dos do browser. Para passar dados da versão web para a app, exportar o quiz e a base de dados em JSON e importá-los na app.
+
+            O instalador não está assinado digitalmente: na primeira vez, o Windows pode mostrar o aviso do SmartScreen («O Windows protegeu o seu PC»). Carregar em «Mais informações» › «Executar mesmo assim».
+          releaseDraft: true
+          prerelease: false

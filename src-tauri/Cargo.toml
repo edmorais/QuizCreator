@@ -1,0 +1,27 @@
+[package]
+name = "quiz-creator"
+version = "1.0.0"
+description = "Quiz Creator: prepara quizzes de bar e exporta a apresentação em PowerPoint"
+authors = ["Eduardo Morais"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+# O sufixo _lib evita um conflito de nomes com o binário no Windows.
+name = "quiz_creator_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

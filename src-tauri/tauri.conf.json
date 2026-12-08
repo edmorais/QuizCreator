@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Quiz Creator",
+  "version": "../package.json",
+  "identifier": "com.edmorais.quizcreator",
+  "build": {
+    "frontendDist": "../dist",
+    "beforeDevCommand": "npm run build:web",
+    "beforeBuildCommand": "npm run build:web"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Quiz Creator",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 380,
+        "minHeight": 560,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "Eduardo Morais",
+    "copyright": "© 2026 Eduardo Morais. Licença MIT.",
+    "category": "Education",
+    "shortDescription": "Prepara quizzes de bar e exporta a apresentação em PowerPoint",
+    "longDescription": "Escreve ou sorteia as perguntas, organiza-as por tema e por rondas, pré-visualiza o quiz e exporta a apresentação em PowerPoint.",
+    "licenseFile": "../LICENSE.txt",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Portuguese", "English"],
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "language": "pt-PT"
+      }
+    }
+  }
+}

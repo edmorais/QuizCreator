@@ -74,12 +74,10 @@ exportDialog.addEventListener('close', async () => {
   try {
     if (kind === 'pptx') {
       setSaveState('A gerar o PowerPoint…');
-      await exportPptx(quiz);
-      setSaveState('PowerPoint exportado');
+      setSaveState(await exportPptx(quiz) ? 'PowerPoint exportado' : '');
     } else if (kind === 'answers') {
       setSaveState('A gerar o PowerPoint de respostas…');
-      await exportAnswersPptx(quiz);
-      setSaveState('PowerPoint de respostas exportado');
+      setSaveState(await exportAnswersPptx(quiz) ? 'PowerPoint de respostas exportado' : '');
     } else if (kind === 'script') {
       download(`${baseFilename()}-guiao.md`, toScriptMarkdown(quiz), 'text/markdown');
     } else if (kind === 'marp') {
@@ -338,7 +336,8 @@ async function addMediaTo(p, m, boxPx) {
 
 // A biblioteca do PowerPoint (PptxGenJS, várias centenas de KB) só é descarregada
 // quando é precisa: ao abrir a exportação ou ao exportar. Assim não atrasa o arranque.
-const PPTX_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+// A app de Windows leva uma cópia (vendor/, ver tools/build-web.mjs) e exporta sem ligação.
+const PPTX_URL = TAURI ? 'vendor/pptxgen.bundle.js' : 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
 let pptxLib = null;
 function loadPptxLib() {
   if (typeof PptxGenJS !== 'undefined') return Promise.resolve();
@@ -442,12 +441,16 @@ async function buildPptx(qz) {
   return deck.pptx;
 }
 
+// Gravam com download() (no browser, uma descarga; na app de Windows, «Guardar como»).
+// Devolvem false se a pessoa cancelar.
+const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
 async function exportPptx(qz) {
   const pptx = await buildPptx(qz);
-  await pptx.writeFile({ fileName: `${baseFilename()}.pptx` });
+  return download(`${baseFilename()}.pptx`, await pptx.write({ outputType: 'blob' }), PPTX_MIME);
 }
 
 async function exportAnswersPptx(qz) {
   const pptx = await buildAnswersPptx(qz);
-  await pptx.writeFile({ fileName: `${baseFilename()}-respostas.pptx` });
+  return download(`${baseFilename()}-respostas.pptx`, await pptx.write({ outputType: 'blob' }), PPTX_MIME);
 }

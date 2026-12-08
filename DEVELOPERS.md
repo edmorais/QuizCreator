@@ -43,6 +43,10 @@ banco/
   base.js             Base gerada a partir de fontes/ (não editar à mão)
   INSTRUCOES.md       Formato das perguntas e regras de qualidade
 tools/build_base.py   Valida as fontes e gera banco/base.js
+tools/build-web.mjs   Copia a aplicação para dist/ (app de Windows)
+src-tauri/            App de Windows (Tauri 2): configuração, ícones e arranque
+.github/workflows/    Release automática do instalador de Windows
+package.json          Versão e comandos da app de Windows
 exemplos/             Quiz de exemplo para importar
 ```
 
@@ -98,6 +102,60 @@ A biblioteca [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 3.12.0 é carreg
 - `manifest.webmanifest` define o nome, os ícones e atalhos para a pré-visualização e o quiz aleatório.
 - `sw.js` guarda os ficheiros da aplicação (rede primeiro, cache sem ligação) e as bibliotecas e letras externas (cache primeiro, atualizada em segundo plano).
 - Ao acrescentar ou retirar ficheiros da aplicação, atualizar a lista `APP_FILES` e subir `VERSION` em `sw.js`.
+
+## App de Windows (Tauri 2)
+
+A mesma aplicação também é distribuída como programa de Windows, feito com [Tauri 2](https://v2.tauri.app). O Tauri abre a aplicação web numa janela própria (WebView2, o motor do Edge), sem servidor.
+
+### O que é preciso
+
+- Windows 10 ou 11.
+- [Node.js](https://nodejs.org) 20 ou mais recente.
+- [Rust](https://rustup.rs), com a toolchain `stable-x86_64-pc-windows-msvc`.
+- As «Microsoft C++ Build Tools» do Visual Studio, com a carga de trabalho «Desenvolvimento para desktop com C++».
+- WebView2, que já vem com o Windows 10 e 11 atualizados.
+
+### Comandos
+
+```bash
+npm install            # Tauri CLI e PptxGenJS
+npm run desktop:dev    # abre a app numa janela, para testar
+npm run desktop:build  # gera os instaladores
+```
+
+Os instaladores ficam em `src-tauri/target/release/bundle/`:
+
+- `nsis/Quiz Creator_<versão>_x64-setup.exe`: instala só para o utilizador, sem permissões de administrador.
+- `msi/Quiz Creator_<versão>_x64_pt-PT.msi`: para instalação gerida.
+
+O primeiro `desktop:build` compila todas as dependências de Rust e demora vários minutos. Os seguintes são muito mais rápidos.
+
+### Como está montado
+
+- `npm run build:web` (`tools/build-web.mjs`) copia a aplicação para `dist/` e junta uma cópia do PptxGenJS em `dist/vendor/`, para exportar sem ligação. O Tauri corre este passo sozinho antes de `dev` e de `build`.
+- `src-tauri/tauri.conf.json`: nome, identificador (`com.edmorais.quizcreator`), janela, instaladores e ícones. A versão vem de `package.json`.
+- `src-tauri/src/lib.rs`: liga os plugins `dialog` e `fs`. Não há outro código Rust.
+- `src-tauri/capabilities/default.json`: a página só pode abrir a janela «Guardar como» e gravar o ficheiro escolhido nela.
+- `src-tauri/icons/`: gerados a partir de `icons/icon.svg` com `npx tauri icon icons/icon.svg -o src-tauri/icons`.
+
+Diferenças em relação à versão web, todas tratadas no código:
+
+- **Gravar ficheiros:** `download()` (em `model.js`) deteta o Tauri (`window.__TAURI__`) e abre a janela «Guardar como» em vez de fazer uma descarga.
+- **PowerPoint:** a app usa a cópia local do PptxGenJS (`vendor/`), e não o CDN.
+- **Arrastar perguntas:** `dragDropEnabled: false` na janela; sem isto, o Tauri interceta o arrastar e largar e a grelha deixa de funcionar.
+- **Service worker:** não é registado na app (só em `https:` e `localhost`).
+- **Dados:** o IndexedDB da app fica em `%LOCALAPPDATA%\com.edmorais.quizcreator\`, separado do browser. Para passar dados, exportar e importar em JSON.
+
+### Lançar uma versão
+
+1. Subir `version` em `package.json` e fazer commit.
+2. Criar e enviar a tag: `git tag v1.1.0` e `git push origin v1.1.0`.
+3. O workflow `.github/workflows/release-windows.yml` gera os instaladores num runner Windows e cria um rascunho em **Releases**.
+4. Rever o rascunho e publicá-lo.
+
+O workflow também se pode correr à mão em **Actions › Release (Windows) › Run workflow**.
+
+Os instaladores não estão assinados. Na primeira vez, o Windows mostra o aviso do SmartScreen. Para o evitar é preciso um certificado de assinatura de código; o Tauri explica como o configurar em [Windows Code Signing](https://v2.tauri.app/distribute/sign/windows/).
 
 ## Licença
 
