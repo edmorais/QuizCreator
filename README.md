@@ -127,7 +127,7 @@ A aplicação adapta-se ao ecrã do telemóvel. No telemóvel, a grelha mostra u
 
 Também pode ser instalada como aplicação:
 
-- **Chrome ou Edge** (computador ou Android): menu do browser › **Instalar aplicação**.
+- **Chrome ou Edge** (computador ou Android): menu **Quiz Creator › Instalar a aplicação…**, ou o menu do browser › **Instalar aplicação**. A opção só aparece no menu Quiz Creator quando o browser deixa instalar e a aplicação ainda não está instalada.
 - **iPhone ou iPad** (Safari): **Partilhar › Adicionar ao ecrã principal**.
 
 Depois da primeira visita, a aplicação abre sem ligação à internet. Exportar em PowerPoint precisa de ligação na primeira vez, para carregar a biblioteca que cria os ficheiros.

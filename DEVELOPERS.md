@@ -102,6 +102,9 @@ A biblioteca [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 3.12.0 é carreg
 - `manifest.webmanifest` define o nome, os ícones e atalhos para a pré-visualização e o quiz aleatório.
 - `sw.js` guarda os ficheiros da aplicação (rede primeiro, cache sem ligação) e as bibliotecas e letras externas (cache primeiro, atualizada em segundo plano).
 - Ao acrescentar ou retirar ficheiros da aplicação, atualizar a lista `APP_FILES` e subir `VERSION` em `sw.js`.
+- O `id` do manifesto é `quiz-creator`, que dá `https://edmorais.github.io/quiz-creator`: uma identidade própria, que não colide com outras aplicações no mesmo domínio. Não mudar: o browser trata uma app com outro `id` como outra app.
+- **Instalar a aplicação…** (menu Quiz Creator, `js/pwa.js`) usa a [Web Install API](https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/WebInstall/explainer.md): `navigator.install()` instala o documento atual a partir do manifesto (precisa do `id`) e tem de ser chamada num clique. Onde não existe, usa o evento `beforeinstallprompt` (Chromium). Sem nenhum dos dois (Safari, Firefox), já instalada (`display-mode: standalone`) ou dentro da app de Windows, a opção fica escondida.
+- A Web Install API só existe, por agora, em browsers Chromium e ainda pode mudar. O código deteta-a (`'install' in navigator`) e trata `AbortError` (a pessoa cancelou) sem mostrar erro.
 
 ## App de Windows (Tauri 2)
 
