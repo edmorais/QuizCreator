@@ -86,6 +86,12 @@ Para avançar e recuar, usar os botões, as setas do teclado ou deslizar o dedo 
 - **Guião (.md):** lista de perguntas e respostas para o apresentador.
 - **Slides Marp (.md):** os slides em Markdown, para o [Marp](https://marp.app).
 
+Em **Tamanho da letra no PowerPoint** ajusta-se o tamanho das perguntas e o das respostas e opções, entre 60 % e 140 %. Os textos longos encolhem sempre o necessário para caber no slide.
+
+As imagens ficam o maior possível: ao lado direito da pergunta (sempre, se forem ao alto) ou por baixo, se forem largas. Nos templates com contornos, as fotografias levam o mesmo contorno; os recortes e logótipos não. Nos templates escuros, os logótipos de fundo transparente ficam sobre um cartão branco.
+
+Alguns sites não deixam descarregar as imagens que se indicam por URL. Nesse caso o slide fica com o espaço reservado e a ligação para a original, e a aplicação avisa no fim. Para garantir que a imagem vai no PowerPoint, guardá-la no computador e escolher o ficheiro no editor.
+
 Há 12 templates à escolha:
 
 | Template | Aspeto |

@@ -1340,3 +1340,12 @@ button.primary.is-danger, button.primary.is-danger:hover:not(:disabled) { backgr
   .app-dialog form { min-height: 0; }
   .app-dialog .ed-foot > * { flex: 1; }
 }
+
+/* Tamanho da letra na exportação */
+.text-sizes { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px 18px; align-items: end; margin: 0; padding: 10px 12px 12px; border: var(--bw-sm) solid var(--line); }
+.text-sizes legend { padding: 0 6px; font-weight: 700; font-size: 13px; }
+.text-sizes label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.text-sizes output { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.text-sizes input[type="range"] { grid-column: 1 / -1; width: 100%; padding: 0; border: none; background: transparent; box-shadow: none; accent-color: var(--primary); cursor: pointer; }
+.text-sizes input[type="range"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 700px) { .text-sizes { grid-template-columns: 1fr; } }

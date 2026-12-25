@@ -139,7 +139,7 @@ function defaultConfig(themes) {
 }
 
 function defaultPresentation() {
-  return { mode: 'themes', rounds: 4, answers: 'round', notes: true, order: [], template: typeof DEFAULT_TEMPLATE === 'undefined' ? 'atlantico' : DEFAULT_TEMPLATE };
+  return { mode: 'themes', rounds: 4, answers: 'round', notes: true, order: [], promptScale: 100, answerScale: 100, template: typeof DEFAULT_TEMPLATE === 'undefined' ? 'atlantico' : DEFAULT_TEMPLATE };
 }
 
 function newQuiz(perTheme = DEFAULT_PER_THEME) {
@@ -296,6 +296,8 @@ function normalizePresentation(p, qz) {
   else if (Number.isInteger(p.roundSize) && p.roundSize >= 1) out.rounds = Math.ceil(themedTotal(qz) / p.roundSize); // v2
   if (['round', 'end', 'none'].includes(p.answers)) out.answers = p.answers;
   if (typeof p.notes === 'boolean') out.notes = p.notes;
+  // Tamanho da letra no PowerPoint, em percentagem.
+  for (const k of ['promptScale', 'answerScale']) if (Number.isFinite(p[k])) out[k] = Math.max(60, Math.min(140, Math.round(p[k])));
   // templates.js só existe no editor; nas outras páginas o template fica como está.
   if (typeof TEMPLATE_IDS === 'undefined' ? typeof p.template === 'string' && p.template : TEMPLATE_IDS.includes(p.template)) out.template = p.template;
   // v2 guardava a ordem por índice do tema ("3:2"); a v3 por id ("musica:2").

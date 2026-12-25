@@ -370,6 +370,16 @@
         <div id="ex-templates" class="tpl-grid"></div>
         <p id="ex-template-info" class="hint"></p>
       </div>
+      <fieldset class="text-sizes">
+        <legend>Tamanho da letra no PowerPoint</legend>
+        <label>Perguntas <output id="ex-prompt-size" for="ex-prompt-scale"></output>
+          <input type="range" id="ex-prompt-scale" min="60" max="140" step="5">
+        </label>
+        <label>Respostas e opções <output id="ex-answer-size" for="ex-answer-scale"></output>
+          <input type="range" id="ex-answer-scale" min="60" max="140" step="5">
+        </label>
+        <button type="button" id="ex-text-reset">Repor 100 %</button>
+      </fieldset>
       <div class="row">
         <label class="grow">Ordem das perguntas
           <select id="ex-mode">

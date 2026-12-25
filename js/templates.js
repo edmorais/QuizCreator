@@ -63,12 +63,22 @@ function lineCount(text, style, size, width) {
   return lines;
 }
 
-function fitSize(text, style, w, h, max, min = 20) {
-  for (let s = max; s >= min; s -= 2) {
-    if (lineCount(text, style, s, w) * s * 1.22 <= h) return s;
-  }
-  return min;
+// Cabe na caixa sem partir palavras ao meio?
+function fitsBox(text, style, w, h, size) {
+  return lineCount(text, style, size, w) * size * 1.22 <= h
+    && String(text).split(/\s+/).every(word => textWidth(word, style, size) <= w * SAFETY);
 }
+
+function fitSize(text, style, w, h, max, min = 20) {
+  for (let s = max; s >= min; s -= 2) if (fitsBox(text, style, w, h, s)) return s;
+  return Math.min(min, max);
+}
+
+const MEDIA_GAP = 40;   // entre a imagem e o texto
+const PROMPT_MIN = 32;  // tamanho mínimo da pergunta, antes da escala
+// Escala de base: os tamanhos dos templates são os máximos de um slide só com texto grande.
+const PROMPT_BASE = 0.72;
+const ANSWER_BASE = 0.78;
 
 // ---------------------------------------------------------------------------
 // Pintor: escreve e desenha num slide, em px
@@ -277,6 +287,14 @@ const BASE = {
   answerSize: 42,
   prompt: {},       // estilo da pergunta
   letter: {},       // estilo das letras A, B, C…
+  // Moldura das imagens, quando as outras peças do template também a têm:
+  // {line, w} contorno, {shadow, off} sombra dura, {radius} cantos (fração do lado menor).
+  frame: null,
+
+  // Escolhas do diálogo de exportação (1 = 100 %).
+  scale: { prompt: 1, answer: 1 },
+  pSize(v) { return Math.round(v * PROMPT_BASE * this.scale.prompt); },
+  aSize(v) { return Math.round(v * ANSWER_BASE * this.scale.answer); },
 
   promptStyle() { return { font: this.fonts.text, ...this.prompt }; },
 
@@ -295,12 +313,12 @@ const BASE = {
   guilhotina(p, q) {
     const A = this.guilArea || this.area;
     const align = this.prompt.align || 'left';
-    p.text(promptOf(q), [A.x, A.y, A.w, 70], { ...this.promptStyle(), size: this.guilPrompt, align });
+    p.text(promptOf(q), [A.x, A.y, A.w, 70], { ...this.promptStyle(), size: Math.min(56, this.pSize(this.guilPrompt * 1.15)), align });
     const gap = 26;
     const top = A.y + 92;
     const w = (A.w - gap) / 2;
     const h = Math.min(this.wordH, (A.y + A.h - top - gap) / 2);
-    const size = Math.min(...q.words.map(word => fitSize(word || '?', this.wordStyle(), w - 30, h, this.wordSize, 24)));
+    const size = Math.min(...q.words.map(word => fitSize(word || '?', this.wordStyle(), w - 30, h, this.aSize(this.wordSize), 20)));
     q.words.forEach((word, i) => this.word(p, { x: A.x + (i % 2) * (w + gap), y: top + Math.floor(i / 2) * (h + gap), w, h }, word.trim() || '?', size, i));
   },
   wordStyle() { return { font: this.fonts.title }; },
@@ -316,8 +334,8 @@ const BASE = {
       const rightW = A.w - leftW - 30;
       const style = { font: this.fonts.text, bold };
       const size = Math.min(...q.pairs.flatMap(pair => [
-        fitSize(pair.left, { font: this.fonts.text }, leftW - 66, h, 48, 20),
-        fitSize(pair.right, style, rightW - 66, h, 48, 20),
+        fitSize(pair.left, { font: this.fonts.text }, leftW - 66, h, this.aSize(48), 18),
+        fitSize(pair.right, style, rightW - 66, h, this.aSize(48), 18),
       ]));
       const top = A.y + breathing(A.h, n * h + (n - 1) * 12);
       q.pairs.forEach((pair, i) => {
@@ -331,7 +349,7 @@ const BASE = {
       return;
     }
     const answer = answerOf(q) || '?';
-    const size = fitSize(answer, { font: this.fonts.title, bold }, A.w, A.h - 40, 120, 30);
+    const size = fitSize(answer, { font: this.fonts.title, bold }, A.w, A.h - 40, this.aSize(120), 26);
     p.text(answer, [A.x, A.y, A.w, A.h - 40], { font: this.fonts.title, size, bold, color: ANSWER_GREEN, align: 'center', valign: 'middle' });
   },
   answerBold: true,
@@ -339,8 +357,8 @@ const BASE = {
   reveal(p, q) {
     const A = this.area;
     const answer = answerOf(q) || '?';
-    p.text(q.question, [A.x, A.y, A.w, 130], { size: 34, color: this.c.muted, align: 'center', valign: 'middle' });
-    const size = fitSize(answer, { font: this.fonts.title }, A.w, 280, 130, 40);
+    p.text(q.question, [A.x, A.y, A.w, 130], { size: fitSize(q.question, { font: this.fonts.text }, A.w, 130, this.pSize(44), 20), color: this.c.muted, align: 'center', valign: 'middle' });
+    const size = fitSize(answer, { font: this.fonts.title }, A.w, 280, this.aSize(130), 30);
     p.text(answer, [A.x, A.y + 150, A.w, 300], { font: this.fonts.title, size, color: this.c.accent, align: 'center', valign: 'middle' });
   },
 };
@@ -402,6 +420,7 @@ function boldkitTemplate(dark) {
       cover: bkCardArt(c, c.primary),
       question: bkCardArt(c, c.panel),
     },
+    frame: { line: c.line, w: 4, shadow: c.shadow, off: 8, on: c.panel },
     cur: c.primary, // cor do tema da pergunta atual (o cabeçalho guarda-a para as opções e as palavras)
 
     cover(p, { title, sub }) {
@@ -455,8 +474,8 @@ function boldkitTemplate(dark) {
         const leftW = A.w * 0.52;
         const rightW = A.w - leftW - 30;
         const size = Math.min(...q.pairs.flatMap(pair => [
-          fitSize(pair.left, { font: this.fonts.text }, leftW - 76, h, 44, 20),
-          fitSize(pair.right, { font: this.fonts.text, bold: true }, rightW - 76, h, 44, 20),
+          fitSize(pair.left, { font: this.fonts.text }, leftW - 76, h, this.aSize(44), 18),
+          fitSize(pair.right, { font: this.fonts.text, bold: true }, rightW - 76, h, this.aSize(44), 18),
         ]));
         const top = A.y + breathing(A.h, n * h + (n - 1) * 12);
         q.pairs.forEach((pair, i) => {
@@ -477,12 +496,12 @@ function boldkitTemplate(dark) {
       box(p, b, c.success, 4, 10);
       p.text('RESPOSTA', [b.x + 34, b.y + 22, b.w - 68, 34], { size: 22, bold: true, spacing: 4, color: BK_DARK_TEXT });
       const style = { font: this.fonts.title, bold: true };
-      const size = fitSize(answer, style, b.w - 68, b.h - 90, 120, 30);
+      const size = fitSize(answer, style, b.w - 68, b.h - 90, this.aSize(120), 26);
       p.text(answer, [b.x + 34, b.y + 62, b.w - 68, b.h - 84], { ...style, size, color: BK_DARK_TEXT, valign: 'middle' });
     },
     reveal(p, q) {
       const A = this.area;
-      p.text(q.question, [A.x, A.y, A.w, 110], { size: 30, bold: true, color: c.muted, valign: 'middle' });
+      p.text(q.question, [A.x, A.y, A.w, 110], { size: fitSize(q.question, { font: this.fonts.text, bold: true }, A.w, 110, this.pSize(40), 20), bold: true, color: c.muted, valign: 'middle' });
       this.greenBox(p, answerOf(q) || '?', { x: A.x, y: A.y + 140, w: A.w, h: 300 });
     },
   };
@@ -503,6 +522,7 @@ const TEMPLATE_LIST = [
     area: { x: 110, y: 160, w: 1060, h: 500 },
     letter: { italic: true },
     thumb: { x: 104, y: 400, size: 130, align: 'left' },
+    frame: { line: '#4b6783', w: 2 },
     art: {
       cover(ctx) {
         circle(ctx, 1120, 240, 320, { stroke: '#e8c98f', alpha: 0.55 });
@@ -545,6 +565,7 @@ const TEMPLATE_LIST = [
     promptMax: 72, optSize: 58, wordSize: 66,
     wordStyle() { return { font: this.fonts.title, upper: true }; },
     thumb: { x: 640, y: 400, size: 170, align: 'center', color: '#2ee6e6', upper: true },
+    frame: { line: '#2ee6e6', w: 3, radius: 0.04, glow: '#2ee6e6' },
     art: {},
     neon(p, t, box, o) {
       const color = o.color;
@@ -628,6 +649,7 @@ const TEMPLATE_LIST = [
     prompt: { bold: true }, promptMax: 56, optSize: 48, optIndent: 96,
     wordStyle() { return { font: this.fonts.title, bold: true }; },
     thumb: { x: 96, y: 410, size: 92, align: 'left', bold: true },
+    frame: { line: '#ffe08a', w: 3 },
     art: {
       cover(ctx) {
         skyViolet(ctx);
@@ -683,9 +705,9 @@ const TEMPLATE_LIST = [
       p.text(txt, [b.x + this.optIndent, b.y, b.w - this.optIndent, b.h], { size, valign: 'middle' });
     },
     guilhotina(p, q) {
-      p.text(promptOf(q), [90, 116, 1100, 70], { size: 44, align: 'center' });
+      p.text(promptOf(q), [90, 116, 1100, 70], { size: Math.min(50, this.pSize(50)), align: 'center' });
       const spots = [[60, 240], [800, 240], [60, 540], [800, 540]];
-      const size = Math.min(...q.words.map(w => fitSize(w || '?', this.wordStyle(), 420, 90, 60, 26)));
+      const size = Math.min(...q.words.map(w => fitSize(w || '?', this.wordStyle(), 420, 90, this.aSize(60), 20)));
       q.words.forEach((w, i) => p.text(w.trim() || '?', [spots[i][0], spots[i][1], 420, 90], { size, bold: true, align: 'center', valign: 'middle' }));
     },
   },
@@ -699,6 +721,7 @@ const TEMPLATE_LIST = [
     answerBold: false, // a Cooper Black já é pesada; o negrito falso borra-a
     guilArea: { x: 90, y: 124, w: 1100, h: 556 },
     thumb: { x: 90, y: 300, size: 130, align: 'left' },
+    frame: { radius: 0.06 },
     art: {
       cover(ctx) { vinylRings(ctx, 1130, 640, 1000, 120); },
       section(ctx) { vinylRings(ctx, 1180, 100, 760, 90); },
@@ -777,6 +800,7 @@ const TEMPLATE_LIST = [
     prompt: { align: 'center' }, letter: { italic: true }, wordH: 150, wordSize: 56, guilPrompt: 50,
     wordStyle() { return { font: this.fonts.title, italic: true }; },
     thumb: { x: 640, y: 300, size: 130, align: 'center' },
+    frame: { line: '#7d6a8a', w: 2, radius: 0.06 },
     art: {
       cover(ctx) { dawn(ctx); circle(ctx, 640, 740, 180, { fill: '#f7c68c' }); },
       section(ctx) { dawn(ctx); circle(ctx, 640, 750, 110, { fill: '#f7c68c' }); },
@@ -817,6 +841,7 @@ const TEMPLATE_LIST = [
     prompt: { bold: true }, letter: { bold: true }, optIndent: 72, wordSize: 60, guilPrompt: 50,
     wordStyle() { return { font: this.fonts.title, bold: true }; },
     thumb: { x: 96, y: 400, size: 110, align: 'left', bold: true },
+    frame: { line: '#e8ae3c', w: 4 },
     art: {
       cover(ctx) { stainedGlass(ctx, 880, 400, 7); },
       section(ctx) { stainedGlass(ctx, 1000, 280, 19); },
@@ -850,6 +875,7 @@ const TEMPLATE_LIST = [
     prompt: { bold: true }, promptMax: 56, optSize: 48, optIndent: 84, optH: 100, optGap: 30, guilPrompt: 44,
     wordStyle() { return { font: this.fonts.title, bold: true }; },
     thumb: { x: 640, y: 390, size: 150, align: 'center', bold: true, lower: true },
+    frame: { line: '#ffffff', w: 4, shadow: '#ff4f9a', off: 9 },
     art: {
       cover(ctx) { confetti(ctx, SPOTS_BIG); },
       section(ctx) { confetti(ctx, SPOTS_BIG); },
@@ -898,6 +924,7 @@ const TEMPLATE_LIST = [
     area: { x: 90, y: 130, w: 1100, h: 550 },
     prompt: { align: 'center' }, promptMax: 56, optSize: 48, optIndent: 96, optH: 100, wordSize: 58, wordH: 160, guilPrompt: 46,
     thumb: { x: 640, y: 440, size: 124, align: 'center' },
+    frame: { radius: 0.06 },
     art: {
       cover(ctx) { aurora(ctx, 1); },
       section(ctx) { aurora(ctx, 1); },
@@ -953,8 +980,10 @@ const TEMPLATE_IDS = TEMPLATE_LIST.map(t => t.id);
 function breathing(available, used) { return Math.max(0, (available - used) * 0.4); }
 
 class Deck {
-  constructor(T, pptx) {
-    this.T = T;
+  constructor(T, pptx, scale = {}) {
+    // Uma cópia do template, com os tamanhos de letra escolhidos na exportação.
+    this.T = { ...T, scale: { ...T.scale, ...scale } };
+    pptx.qcFrame = T.frame; // usada por writeDeck() para pôr a moldura nas imagens
     this.pptx = pptx;
     this.masters = new Set();
   }
@@ -991,34 +1020,94 @@ class Deck {
   async body(p, q) {
     const T = this.T;
     const A = T.area;
-    const style = T.promptStyle();
     const text = promptOf(q) || '(pergunta em falta)';
     const list = q.type === 'choice' || q.type === 'match';
-    const below = list || q.media;
+    const media = q.media ? await prepareMedia(q.media, T) : null;
+    const unit = q.unit ? `(resposta em ${q.unit})` : '';
 
-    if (!below) {
-      const h = q.unit ? A.h - 70 : A.h;
-      const size = fitSize(text, style, A.w, h, Math.round(T.promptMax * 1.25), 28);
-      p.text(text, [A.x, A.y, A.w, h], { ...style, size, valign: 'middle' });
-      if (q.unit) p.text(`(resposta em ${q.unit})`, [A.x, A.y + A.h - 56, A.w, 50], { size: 28, italic: true, color: T.c.muted, align: style.align });
+    if (!list && !media) {
+      this.prompt(p, text, A, { max: T.promptMax * 1.25, unit });
+      return;
+    }
+    if (!list) {
+      const L = this.mediaLayout(text, media, unit);
+      this.prompt(p, text, L.text, { unit, top: !L.beside });
+      placeMedia(p, media, L.media);
       return;
     }
 
-    const size = fitSize(text, style, A.w, A.h * 0.42, T.promptMax, 28);
-    const used = lineCount(text, style, size, A.w) * size * 1.22;
-    p.text(text, [A.x, A.y, A.w, used + 8], { ...style, size });
-    const top = A.y + used + 30;
-    const zone = { x: A.x, y: top, w: A.w, h: A.y + A.h - top };
-
-    if (q.media && list) {
-      await addMediaTo(p, q.media, { ...zone, w: zone.w * 0.42 });
-      const shift = zone.w * 0.46;
-      this.lists(p, q, { ...zone, x: zone.x + shift, w: zone.w - shift });
-    } else if (q.media) {
-      await addMediaTo(p, q.media, zone);
-    } else {
-      this.lists(p, q, zone);
+    // Imagem ao alto com opções: ocupa a coluna da direita, a toda a altura.
+    if (media && media.ratio < 0.95 && q.type === 'choice') {
+      const w = Math.min(A.h * media.ratio, A.w * 0.42);
+      placeMedia(p, media, { x: A.x + A.w - w, y: A.y, w, h: A.h });
+      const left = { ...A, w: A.w - w - MEDIA_GAP };
+      const used = this.prompt(p, text, left, { top: true, maxH: A.h * 0.45 });
+      this.lists(p, q, { ...left, y: A.y + used + 24, h: A.h - used - 24 });
+      return;
     }
+    const used = this.prompt(p, text, A, { top: true, maxH: A.h * 0.42 });
+    const zone = { x: A.x, y: A.y + used + 24, w: A.w, h: A.h - used - 24 };
+    if (!media) { this.lists(p, q, zone); return; }
+    if (media.ratio > 2.2) {
+      // Tiras (p. ex. uma fila de logótipos): a toda a largura, com a lista por baixo.
+      const h = Math.min(zone.w / media.ratio, zone.h * 0.46);
+      placeMedia(p, media, { ...zone, h });
+      this.lists(p, q, { ...zone, y: zone.y + h + 20, h: zone.h - h - 20 });
+      return;
+    }
+    const w = Math.min(zone.h * media.ratio, zone.w * (q.type === 'match' ? 0.42 : 0.55));
+    placeMedia(p, media, { x: zone.x + zone.w - w, y: zone.y, w, h: zone.h });
+    this.lists(p, q, { ...zone, w: zone.w - w - MEDIA_GAP });
+  }
+
+  // Escreve a pergunta (e a unidade da resposta) numa caixa; devolve a altura usada.
+  prompt(p, text, box, { max = this.T.promptMax, unit = '', top = false, maxH = box.h } = {}) {
+    const T = this.T;
+    const style = T.promptStyle();
+    const unitH = unit ? 46 : 0;
+    const size = fitSize(text, style, box.w, maxH - unitH, T.pSize(max), T.pSize(PROMPT_MIN));
+    const used = lineCount(text, style, size, box.w) * size * 1.22 + 6;
+    const y = top ? box.y : box.y + Math.max(0, (box.h - used - unitH) / 2);
+    p.text(text, [box.x, y, box.w, used], { ...style, size });
+    if (unit) p.text(unit, [box.x, y + used + 4, box.w, 40], { size: 24, italic: true, color: T.c.muted, align: style.align });
+    return used + unitH;
+  }
+
+  // Pergunta com imagem: ao lado ou por baixo, conforme o que der a imagem maior.
+  // As imagens ao alto e quadradas ficam sempre à direita da pergunta.
+  mediaLayout(text, media, unit) {
+    const T = this.T;
+    const A = T.area;
+    const style = T.promptStyle();
+    const max = T.pSize(T.promptMax);
+    const min = T.pSize(PROMPT_MIN);
+    const extra = unit ? 46 : 0;
+
+    const size = fitSize(text, style, A.w, A.h * 0.42 - extra, max, min);
+    const used = lineCount(text, style, size, A.w) * size * 1.22 + 6 + extra + 28;
+    const below = {
+      beside: false,
+      text: { ...A, h: used },
+      media: { x: A.x, y: A.y + used, w: A.w, h: A.h - used },
+    };
+    if (!media.ratio) return below; // áudio: só um ícone
+
+    let beside = null;
+    for (let f = 0.57; f >= 0.339; f -= 0.03) {
+      const w = Math.min(A.h * media.ratio, A.w * f);
+      const col = A.w - w - MEDIA_GAP;
+      const s = fitSize(text, style, col, A.h - extra, max, min);
+      beside = {
+        beside: true,
+        text: { ...A, w: col },
+        media: { x: A.x + A.w - w, y: A.y, w, h: A.h },
+      };
+      // A imagem só encolhe enquanto o texto ficar apertado.
+      if (s >= max * 0.8 && fitsBox(text, style, col, A.h - extra, s) && lineCount(text, style, s, col) <= 7) break;
+    }
+    if (media.ratio <= 1.1) return beside;
+    const area = b => { const w = Math.min(b.w, b.h * media.ratio); return w * w / media.ratio; };
+    return area(beside.media) >= area(below.media) ? beside : below;
   }
 
   lists(p, q, zone) {
@@ -1033,13 +1122,15 @@ class Deck {
     const place = cols => {
       const rows = Math.ceil(n / cols);
       const w = (zone.w - T.optGap * 2 * (cols - 1)) / cols;
-      const h = Math.min(T.optH, (zone.h - T.optGap * (rows - 1)) / rows);
-      const size = Math.min(...q.options.map(o => fitSize(o, style, w - T.optIndent - 30, h, T.optSize, 20)));
-      return { cols, rows, w, h, size };
+      const h = Math.min(T.optH * Math.max(0.7, 0.85 * T.scale.answer), (zone.h - T.optGap * (rows - 1)) / rows);
+      const size = Math.min(...q.options.map(o => fitSize(o, style, w - T.optIndent - 30, h, T.aSize(T.optSize), 18)));
+      const wraps = q.options.some(o => lineCount(o, style, size, w - T.optIndent - 30) > 1);
+      return { cols, rows, w, h, size, wraps };
     };
     const two = place(2);
     const one = place(1);
-    const g = two.size >= one.size || one.h < 60 ? two : one;
+    // Duas colunas, a não ser que uma só evite partir as opções em linhas.
+    const g = (two.wraps && !one.wraps && one.h >= 38) || (one.size > two.size && one.h >= 60) ? one : two;
     const top = zone.y + breathing(zone.h, g.rows * g.h + (g.rows - 1) * T.optGap);
     q.options.forEach((o, i) => {
       const c = i % g.cols;
@@ -1056,7 +1147,7 @@ class Deck {
     const h = Math.min(84, (zone.h - 12 * (n - 1)) / n);
     const left = q.pairs.map(pair => pair.left);
     const right = q.matchOrder.map(pi => q.pairs[pi].right);
-    const size = Math.min(...[...left, ...right].map(t => fitSize(t, style, w - 66, h, 44, 20)));
+    const size = Math.min(...[...left, ...right].map(t => fitSize(t, style, w - 66, h, T.aSize(44), 18)));
     const row = (mark, t, x, y) => {
       p.text(mark, [x, y, 56, h], { size, font: T.fonts.title, color: T.c.accent, bold: true, valign: 'middle' });
       p.text(t, [x + 62, y, w - 62, h], { size, valign: 'middle' });
@@ -1082,7 +1173,7 @@ class Deck {
       const w = (A.w - gap * (cols - 1)) / cols;
       const style = { font: T.fonts.text };
       const rows = Math.max(1, perCol);
-      let size = T.answerSize;
+      let size = Math.round(T.answerSize * 0.9 * T.scale.answer);
       while (size > 20 && chunk.some(it => lineCount(answerOf(it.q) || '?', style, size, w - size * 2.4) > Math.max(1, Math.floor(A.h / rows / (size * 1.5))))) size -= 2;
       for (let c = 0; c < cols; c++) {
         chunk.slice(c * perCol, (c + 1) * perCol).forEach((it, r) => {

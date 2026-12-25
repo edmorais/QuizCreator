@@ -282,7 +282,7 @@ function quizShape(qz) {
     themes: qz.themes.map(({ id, name, color, custom }) => ({ id, name, color, custom })),
     specials: qz.specials.map(({ q, ...rest }) => rest),
     config: structuredClone(qz.config),
-    presentation: { mode: qz.presentation.mode, rounds: qz.presentation.rounds, answers: qz.presentation.answers, notes: qz.presentation.notes, template: qz.presentation.template },
+    presentation: { mode: qz.presentation.mode, rounds: qz.presentation.rounds, answers: qz.presentation.answers, notes: qz.presentation.notes, promptScale: qz.presentation.promptScale, answerScale: qz.presentation.answerScale, template: qz.presentation.template },
   };
 }
 

@@ -93,6 +93,12 @@ O script valida as perguntas, remove as repetidas e as quase repetidas e dá a c
 
 Os templates estão em `js/templates.js`. Cada um define cores, letras, fundos (desenhados em canvas e guardados em slide masters) e o desenho de cada peça: capa, secção, cabeçalho, opções, palavras da guilhotina, resposta e desempate. As coordenadas são em px num quadro de 1280×720. O tamanho do texto é calculado medindo-o em canvas, por isso a letra tem de existir no browser que exporta.
 
+Paginação das imagens (`Deck.mediaLayout()`): a imagem fica à direita ou por baixo da pergunta, conforme a opção que a deixa maior; com proporção até 1,1 fica sempre à direita. `prepareMedia()`, em `export.js`, descarrega-a e mede-a antes de paginar.
+
+Molduras: o campo `frame` do template define contorno, sombra, brilho e cantos. O PptxGenJS não os suporta em imagens, por isso `writeDeck()` acrescenta-os ao XML dos slides enquanto o ficheiro é escrito. São propriedades da própria imagem e mantêm-se ao usar «Alterar Imagem». Exportar sempre com `writeDeck()`, e não com `pptx.write()`.
+
+Tamanhos de letra: `pSize()` e `aSize()` aplicam a escala de base e a que se escolhe na exportação (`presentation.promptScale` e `answerScale`, em percentagem).
+
 O PowerPoint não embute as letras no ficheiro. Palatino Linotype, Segoe UI, Bahnschrift, Constantia e Corbel vêm com o Windows; Gill Sans MT, Century Gothic e Cooper Black vêm com o Microsoft Office.
 
 A biblioteca [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 3.12.0 é carregada do jsDelivr só quando é precisa (`loadPptxLib()` em `export.js`): começa a descarregar ao abrir a exportação, para não atrasar o arranque.
