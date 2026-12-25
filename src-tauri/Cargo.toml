@@ -1,6 +1,6 @@
 [package]
 name = "quiz-creator"
-version = "1.0.0"
+version = "1.1.0"
 description = "Quiz Creator: prepara quizzes de bar e exporta a apresentação em PowerPoint"
 authors = ["Eduardo Morais"]
 license = "MIT"
